@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#155e56">
+  <title>Ana Sayfa | Hasta Sesi</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="welcome-nabiz.css">
+  <link rel="stylesheet" href="./aurora.css">
+  <link rel="stylesheet" href="cells.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">İçeriğe geç</a>
+
+  <header class="mobile-header">
+    <a class="mobile-brand" href="#/ana-sayfa">Hasta Sesi</a>
+    <button id="menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false">☰ Menü</button>
+  </header>
+
+  <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+  <aside id="sidebar" class="sidebar" aria-label="Gezinme paneli">
+    <div class="sidebar-head">
+      <a class="brand" href="#/ana-sayfa"><span class="brand-mark" aria-hidden="true">h<span>•</span></span>Hasta Sesi</a>
+      <button id="sidebar-close-mobile" class="icon-button mobile-only" type="button" aria-label="Gezinme panelini kapat">✕</button>
+    </div>
+    <p class="sidebar-caption">HÜCRE ANALİZ LABORATUVARI</p>
+
+    <nav class="sidebar-nav" aria-label="Ana gezinme">
+      <ul class="nav-list">
+        <li>
+          <a id="nav-home" class="nav-item" href="#/ana-sayfa" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">⌂</span>
+            <span class="nav-label">Ana Sayfa</span>
+          </a>
+        </li>
+        <li><a id="nav-cells" class="nav-item" href="#/hucre-analizi"><span class="nav-icon" aria-hidden="true">◉</span><span class="nav-label">Hücre Analizi</span></a></li>
+        <li><a id="nav-history" class="nav-item" href="#/analiz-gecmisi"><span class="nav-icon" aria-hidden="true">≡</span><span class="nav-label">Analiz Geçmişi</span></a></li>
+        <li><a id="nav-model" class="nav-item" href="#/model-performansi"><span class="nav-icon" aria-hidden="true">⇅</span><span class="nav-label">Model Performansı</span></a></li>
+        <li><a id="nav-gallery" class="nav-item" href="#/hucre-galerisi"><span class="nav-icon" aria-hidden="true">⊞</span><span class="nav-label">Hücre Galerisi</span></a></li>
+        <li hidden><a id="nav-account" class="nav-item" href="#/hesabim"><span class="nav-icon" aria-hidden="true">◎</span><span class="nav-label">Hesabım</span></a></li>
+        <li hidden><a id="nav-admin" class="nav-item" href="#/admin"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-label">Admin Paneli</span></a></li>
+        <li hidden>
+          <a id="nav-hospitals" class="nav-item" href="#/hastaneler">
+            <span class="nav-icon" aria-hidden="true">✚</span>
+            <span class="nav-label">Hastaneler</span>
+          </a>
+        </li>
+        <li hidden>
+          <a id="nav-evaluate" class="nav-item" href="#/degerlendir">
+            <span class="nav-icon" aria-hidden="true">✎</span>
+            <span class="nav-label">Değerlendir</span>
+          </a>
+        </li>
+        <li hidden>
+          <a id="nav-compare" class="nav-item" href="#/karsilastir">
+            <span class="nav-icon" aria-hidden="true">⇄</span>
+            <span class="nav-label">Karşılaştır</span>
+          </a>
+        </li>
+        <li class="nav-group" hidden>
+          <button id="nav-issues-toggle" class="nav-item nav-toggle" type="button" aria-expanded="false" aria-controls="nav-issues-submenu">
+            <span class="nav-icon" aria-hidden="true">!</span>
+            <span class="nav-label">Sorun Bildirimi</span>
+            <span class="nav-chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul id="nav-issues-submenu" class="nav-submenu" hidden>
+            <li>
+              <a id="nav-issue-new" class="nav-subitem" href="#/sorun-bildirimi/yeni">Yeni Bildirim</a>
+            </li>
+            <li>
+              <a id="nav-issue-track" class="nav-subitem" href="#/sorun-bildirimi/takip">Bildirim Takibi</a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+
+    <p class="demo-note">CellposeDINO · Yerel demo<br>Eğitim ve araştırma amaçlıdır; tıbbi teşhis sağlamaz.</p>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <div class="topbar">
+      <button id="desktop-menu-toggle" class="topbar-menu-btn" type="button" aria-controls="sidebar" aria-expanded="true">
+        <span aria-hidden="true">☰</span>
+        <span id="desktop-menu-label">Menüyü gizle</span>
+      </button>
+      <div class="account-actions" aria-label="Hesap işlemleri">
+        <a id="auth-login-link" class="account-btn secondary-link" href="#/giris">Giriş Yap</a>
+        <a id="auth-register-link" class="account-btn primary-link" href="#/hesap-olustur">Hesap Oluştur</a>
+        <div id="auth-account-menu" class="account-logged-in" hidden>
+          <button id="auth-account-btn" class="account-btn secondary-link" type="button" aria-expanded="false" aria-controls="auth-logout-btn">Hesabım</button>
+          <button id="auth-logout-btn" class="account-btn text-link" type="button" hidden>Çıkış Yap</button>
+        </div>
+      </div>
+    </div>
+
+    <noscript><p class="notice error">Uygulamayı kullanmak için tarayıcınızda JavaScript'i etkinleştirin.</p></noscript>
+
+    <!-- 1. ANA SAYFA -->
+    <section id="view-home" class="view home-view" data-view="home" aria-labelledby="home-title">
+      <header class="page-header home-hero">
+        <p class="eyebrow">HASTA SESİ</p>
+        <h1 id="home-title" tabindex="-1">Hasta Sesi’ne hoş geldiniz</h1>
+        <p class="hero-intro">Mikroskop görüntülerini yapay zekâ ile inceleyin. CellposeDINO modeliyle hücreleri ayrı ayrı işaretleyebilir, sayabilir ve araştırma sonuçlarını değerlendirebilirsiniz.</p>
+        <div class="hero-actions">
+          <a id="home-find-hospital" class="btn-link primary-link" href="#/hucre-analizi">Hücre Analiz Et</a>
+          <a id="home-evaluate" class="btn-link secondary-link" href="#/model-performansi">Modeli İncele</a>
+        </div>
+      </header>
+
+      <section id="home-carousel" class="panel home-carousel" aria-roledescription="carousel" aria-labelledby="features-heading">
+        <div class="carousel-header">
+          <div>
+            <p class="eyebrow">ÖZELLİKLER</p>
+            <h2 id="features-heading">Hasta Sesi’nde neler yapabilirsiniz?</h2>
+          </div>
+          <div class="carousel-controls" role="group" aria-label="Tanıtım kartı kontrolleri">
+            <button id="carousel-prev" class="carousel-btn" type="button" aria-label="Önceki kart">← Önceki</button>
+            <button id="carousel-toggle" class="carousel-btn" type="button" aria-pressed="false">Durdur</button>
+            <button id="carousel-next" class="carousel-btn" type="button" aria-label="Sonraki kart">Sonraki →</button>
+          </div>
+        </div>
+
+        <div class="carousel-stage">
+          <article class="feature-card is-active" data-slide="0" aria-hidden="false">
+            <span class="feature-index" aria-hidden="true">01</span>
+            <h3>Hücreleri keşfedin</h3>
+            <p>Örnek bir mikroskop görüntüsü seçin veya anonim araştırma görselinizi yükleyin.</p>
+          </article>
+          <article class="feature-card" data-slide="1" aria-hidden="true">
+            <span class="feature-index" aria-hidden="true">02</span>
+            <h3>Hücreleri işaretleyin</h3>
+            <p>Modelin ürettiği renkli segmentasyon maskelerini görüntüleyin.</p>
+          </article>
+          <article class="feature-card" data-slide="2" aria-hidden="true">
+            <span class="feature-index" aria-hidden="true">03</span>
+            <h3>Analizleri inceleyin</h3>
+            <p>Hücre sayısını, görüntü boyutunu ve işlem süresini karşılaştırın.</p>
+          </article>
+          <article class="feature-card" data-slide="3" aria-hidden="true">
+            <span class="feature-index" aria-hidden="true">04</span>
+            <h3>Modeli değerlendirin</h3>
+            <p>CPU ve RTX 3050 test sonuçlarını inceleyin; gelecek geliştirmeler için baseline değerlerini görün.</p>
+          </article>
+        </div>
+
+        <div class="carousel-footer">
+          <span id="carousel-status" class="carousel-status" aria-live="off">1 / 4 · Otomatik geçiş açık (7 sn)</span>
+          <div id="carousel-dots" class="carousel-dots" role="group" aria-label="Kart seçimi">
+            <button class="carousel-dot" type="button" data-slide-target="0" aria-label="1. kart: Hücreleri keşfedin" aria-current="true"></button>
+            <button class="carousel-dot" type="button" data-slide-target="1" aria-label="2. kart: Hücreleri işaretleyin" aria-current="false"></button>
+            <button class="carousel-dot" type="button" data-slide-target="2" aria-label="3. kart: Analizleri inceleyin" aria-current="false"></button>
+            <button class="carousel-dot" type="button" data-slide-target="3" aria-label="4. kart: Modeli değerlendirin" aria-current="false"></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel about-panel" aria-labelledby="about-heading">
+        <p class="eyebrow">PROJE HAKKINDA</p>
+        <h2 id="about-heading">Biz Kimiz?</h2>
+        <p class="about-text">Hasta Sesi, Web Tasarımı dersi kapsamında geliştirdiğimiz bir öğrenci projesidir. Güncel CellposeDINO modelini web teknolojileriyle birleştiren bir mikroskobik hücre analiz platformu tasarladık. Sistem araştırma ve eğitim amaçlıdır; teşhis koymaz.</p>
+      </section>
+    </section>
+
+    <section id="view-cells" class="view" data-view="cells" aria-labelledby="cells-title" hidden>
+      <header class="page-header"><p class="eyebrow">CELLPOSEDINO · VIT-B</p><h1 id="cells-title" tabindex="-1">Hücre Analizi</h1><hr class="heading-rule"><p>Bir mikroskop görüntüsü yükleyin ve modelin hücreleri nasıl ayırdığını inceleyin.</p></header>
+      <section class="panel cell-panel">
+        <p class="notice">Yalnızca anonim araştırma veya örnek görüntüler kullanın. Model kanserli hücre sınıflandırması ya da tıbbi teşhis yapmaz.</p>
+        <p id="cells-health" class="muted" role="status">Model bağlantısı kontrol ediliyor…</p>
+        <form id="cells-form">
+          <label for="cells-file">Mikroskop görüntüsü (PNG, JPEG, WEBP, tek kare TIFF · en fazla 5 MB)</label>
+          <input id="cells-file" type="file" accept="image/png,image/jpeg,image/webp,image/tiff">
+          <div class="cell-actions"><button id="cells-sample" class="secondary" type="button">Örnek Görüntüyü Seç</button><button id="cells-submit" type="submit" disabled>Analiz Et</button></div>
+        </form>
+        <p id="cells-status" class="notice" role="status" hidden></p>
+        <div id="cells-images" class="cell-images" hidden>
+          <figure><figcaption>Girdi görüntüsü</figcaption><img id="cells-input-preview" alt="Analiz için seçilen görüntü"></figure>
+          <figure><figcaption>Model segmentasyonu</figcaption><img id="cells-output-preview" alt="Renkli hücre segmentasyonu"></figure>
+        </div>
+        <div id="cells-result" hidden>
+          <div class="cell-metrics">
+            <div><small>Tahmin edilen hücre</small><strong id="cells-count"></strong></div>
+            <div><small>Inference süresi</small><strong id="cells-time"></strong></div>
+            <div><small>Hücre kaplama alanı</small><strong id="cells-coverage"></strong></div>
+            <div><small>Ortalama hücre alanı</small><strong id="cells-area"></strong></div>
+          </div>
+          <p id="cells-meta" class="muted"></p>
+          <a id="cells-download" class="btn-link secondary-link" download="cellpose-segmentasyon.png">Segmentasyonu İndir</a>
+        </div>
+      </section>
+    </section>
+    <section id="view-history" class="view" data-view="history" aria-labelledby="history-title" hidden>
+      <header class="page-header"><p class="eyebrow">VERİTABANI</p><h1 id="history-title" tabindex="-1">Analiz Geçmişi</h1><hr class="heading-rule"><p>Son 30 sayısal analiz sonucu (oturum açıldıysa yalnızca hesabınıza ait kayıtlar; yöneticiler tüm kayıtları görür). Görüntüler saklanmaz.</p></header>
+      <section class="panel cell-panel"><button id="history-refresh" type="button">Yenile</button><p id="history-status" role="status" class="muted"></p><div class="cell-table-wrap"><table class="cell-table cell-table-bottom"><thead><tr><th>Tarih</th><th>Model</th><th>Cihaz</th><th>Hücre</th><th>Süre</th></tr></thead><tbody id="history-rows"></tbody></table></div></section>
+    </section>
+    <section id="view-model" class="view" data-view="model" aria-labelledby="model-title" hidden>
+      <header class="page-header"><p class="eyebrow">BASELINE · V1.0</p><h1 id="model-title" tabindex="-1">Model Performansı</h1><hr class="heading-rule"><p>Orijinal CellposeDINO ViT-B, eğitim veya ağırlık değişikliği yapılmadan kullanılıyor.</p></header>
+      <section class="panel cell-panel">
+        <h2>Doğrulanmış ilk test</h2>
+        <hr class="heading-rule">
+        <p>Resmî Cellpose örneği #9,&nbsp;&nbsp;&nbsp;520 × 704 piksel;&nbsp;&nbsp;&nbsp;125 gerçek hücre. Tek örnektir, bağımsız veri seti değerlendirmesi değildir.</p>
+        <div class="cell-table-wrap">
+          <table class="cell-table cell-table-bottom">
+            <thead><tr><th>Metrik</th><th>CPU (<em>Referans</em>)</th><th>RTX 3050 (<em>4 GB VRAM</em>)</th><th>Not</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Hücre sayısı</strong></td><td>123</td><td><strong><u>123</u></strong></td><td><em>Gerçek: 125</em> (<del>Eski tahmin: 118</del>)</td></tr>
+              <tr><td><strong>Inference süresi</strong></td><td><del>12,046 sn</del></td><td><strong><u>2,137 sn</u></strong></td><td><em>~5,6× hızlanma</em></td></tr>
+              <tr><td><strong>Foreground Dice</strong></td><td>%95,96</td><td><strong>%95,95</strong></td><td><em>Ön plan örtüşmesi</em></td></tr>
+              <tr><td><strong>Cellpose AP@0,50</strong></td><td>%93,75</td><td><strong><u>%93,75</u></strong></td><td><em>TP / (TP + FP + FN)</em></td></tr>
+              <tr><td><strong>Cellpose AP@0,75</strong></td><td>%56,96</td><td><strong>%60,00</strong></td><td><em>Yüksek IoU eşiği</em></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <pre class="code-spec">Model    : cpdino-vitb   |   Batch : 1   |   Tile : 384 (OOM icin: 256)
+SHA-256  : 3ED4C06A3963AB13FF377D4E2957174AAAF637434EB031AE9931FCBFAF9A217F</pre>
+        <p class="muted">Web üzerinden yüklenen RGB görseller, özgün float test girdisinden farklı olabilir. Yeni analizlerde gerçek etiket yoksa Dice veya AP gösterilmez.</p>
+        <p><a href="https://github.com/MouseLand/cellpose" target="_blank" rel="noopener noreferrer">Resmî Cellpose reposu ↗</a></p>
+      </section>
+    </section>
+
+    <!-- HÜCRE GALERİSİ & LABORATUVAR (ALMS 30 KRİTER + ÇOKLU DB FORMU) -->
+    <section id="view-gallery" class="view" data-view="gallery" aria-labelledby="gallery-title" hidden>
+      <header class="page-header">
+        <p class="eyebrow">ARAŞTIRMA · EĞİTİM</p>
+        <h1 id="gallery-title" tabindex="-1">Hücre Galerisi &amp; Laboratuvar</h1>
+        <hr class="heading-rule">
+        <p>Örnek mikroskop görselleri, 2×2 analiz akışı, etkileşimli görsel haritası ve PostgreSQL’den beslenen kurmaca laboratuvar kayıtları.</p>
+      </header>
+
+      <div class="ticker-bar" aria-label="Kayan bilgilendirme bandı">
+        <span class="ticker-track">CellposeDINO ViT-B · 2D Mikroskobik Hücre Segmentasyonu · RTX 3050 4 GB VRAM Baseline · Anonim Araştırma ve Eğitim Platformu · Tıbbi Teşhis Sağlamaz</span>
+      </div>
+
+      <nav class="jump-links" aria-label="Sayfa içi hızlı bağlantılar">
+        <a href="#gallery-quadrant" data-scroll-target="gallery-quadrant">↓ 2×2 İş Akışı</a>
+        <a href="#gallery-imagemap" data-scroll-target="gallery-imagemap">↓ Etkileşimli Harita</a>
+        <a href="#gallery-lab-form" data-scroll-target="gallery-lab-form">↓ Laboratuvar Formu (DB)</a>
+        <a href="#gallery-iframe-sec" data-scroll-target="gallery-iframe-sec">↓ Hızlı Rehber (Iframe)</a>
+      </nav>
+
+      <div class="gallery-layout">
+        <div class="gallery-main">
+          <section class="panel cell-panel" aria-labelledby="slider-heading">
+            <h2 id="slider-heading">Kayan Mikroskop ve Platform Görselleri</h2>
+            <hr class="heading-rule">
+            <div id="gallery-image-slider" class="img-slider">
+              <div class="img-slide is-active" data-caption="1 / 2 · Resmi Cellpose örnek #9 RGB önizlemesi (704 × 520 px)">
+                <img src="assets/cell/example.webp" alt="Cellpose örnek mikroskop görüntüsü">
+              </div>
+              <div class="img-slide" data-caption="2 / 2 · Nabız 3D dijital rehber maskotu önizlemesi" hidden>
+                <img src="assets/nabiz/nabiz-fallback.png" alt="Nabız dijital rehber maskotu">
+              </div>
+              <p id="gallery-img-caption" class="muted"></p>
+              <div class="img-slider-controls">
+                <button id="gallery-img-prev" class="secondary" type="button">← Önceki Görsel</button>
+                <button id="gallery-img-toggle" class="secondary" type="button" aria-pressed="false">Durdur</button>
+                <button id="gallery-img-next" class="secondary" type="button">Sonraki Görsel →</button>
+              </div>
+            </div>
+          </section>
+
+          <section id="gallery-quadrant" class="panel cell-panel" tabindex="-1" aria-labelledby="quadrant-heading">
+            <h2 id="quadrant-heading">2×2 Dört Bölmeli Analiz Penceresi</h2>
+            <hr class="heading-rule">
+            <div class="quadrant-grid">
+              <div class="quadrant-box">
+                <h3>1. Girdi &amp; Doğrulama</h3>
+                <p>PNG/JPEG/WEBP/2D TIFF dosya boyutu (≤5 MB) ve piksel sınırı (≤4 MP) kontrol edilir.</p>
+              </div>
+              <div class="quadrant-box">
+                <h3>2. ViT-B Segmentasyon</h3>
+                <p>Orijinal <strong>cpdino-vitb</strong> ağırlıklarıyla akış alanları ve örnek maskeleri üretilir.</p>
+              </div>
+              <div class="quadrant-box">
+                <h3>3. Sayım &amp; Alan Metrikleri</h3>
+                <p>Pozitif etiketlerden hücre sayısı, kaplama yüzdesi ve ortalama piksel alanı hesaplanır.</p>
+              </div>
+              <div class="quadrant-box">
+                <h3>4. RTX 3050 VRAM Yönetimi</h3>
+                <p>Batch 1, tile 384/256, tek aktif kilit ve OOM sonrası güvenli bellek temizliği uygulanır.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="gallery-imagemap" class="panel cell-panel" tabindex="-1" aria-labelledby="map-heading">
+            <h2 id="map-heading">Etkileşimli Görüntü Haritası (Bölgesel Bağlantılar)</h2>
+            <hr class="heading-rule">
+            <p>Aşağıdaki örnek mikroskop görüntüsünün <strong>sol</strong> (Hücre Analizi), <strong>orta</strong> (Analiz Geçmişi) ve <strong>sağ</strong> (Model Performansı) bölgelerine tıklayarak ilgili ekranlara doğrudan geçebilirsiniz.</p>
+            <div class="map-wrap">
+              <img src="assets/cell/example.webp" alt="Bölgeli mikroskop gezinme haritası" width="704" height="520" usemap="#cellpose-regions-map">
+              <map name="cellpose-regions-map">
+                <area shape="rect" coords="0,0,235,520" href="#/hucre-analizi" alt="Hücre Analizi ekranına git" title="Sol bölge: Hücre Analizi">
+                <area shape="rect" coords="236,0,470,520" href="#/analiz-gecmisi" alt="Analiz Geçmişi ekranına git" title="Orta bölge: Analiz Geçmişi">
+                <area shape="rect" coords="471,0,704,520" href="#/model-performansi" alt="Model Performansı ekranına git" title="Sağ bölge: Model Performansı">
+              </map>
+            </div>
+          </section>
+
+          <section id="gallery-lab-form" class="panel cell-panel" tabindex="-1" aria-labelledby="lab-form-heading">
+            <h2 id="lab-form-heading">Araştırma Laboratuvarı Formu (PostgreSQL Çoklu Veri Tipi)</h2>
+            <hr class="heading-rule">
+            <p>Aşağıdaki form kurmaca eğitim laboratuvarlarının <strong>metin, sayı, tarih, resim, adres ve telefon</strong> bilgilerini doğrudan PostgreSQL’den çeker. Oturum açmış kullanıcılar bilgileri güncelleyebilir.</p>
+            <p id="lab-form-status" class="notice" role="status" hidden></p>
+            <form id="lab-info-form" class="auth-form">
+              <div>
+                <label for="lab-select">Kayıtlı Laboratuvar Seçin</label>
+                <select id="lab-select"></select>
+              </div>
+              <div class="lab-preview-box">
+                <img id="lab-image-preview" src="assets/cell/example.webp" alt="Laboratuvar görseli">
+              </div>
+              <div>
+                <label for="lab-name">Laboratuvar Adı (Metin)</label>
+                <input id="lab-name" type="text" required>
+              </div>
+              <div class="field-row">
+                <div>
+                  <label for="lab-sample-count">Örnek Görüntü Sayısı (Sayı)</label>
+                  <input id="lab-sample-count" type="number" min="0" required>
+                </div>
+                <div>
+                  <label for="lab-established-date">Kuruluş Tarihi (Tarih)</label>
+                  <input id="lab-established-date" type="date" required>
+                </div>
+              </div>
+              <div>
+                <label for="lab-address">Adres (Kurmaca)</label>
+                <input id="lab-address" type="text" required>
+              </div>
+              <div>
+                <label for="lab-phone">Telefon (Kurmaca)</label>
+                <input id="lab-phone" type="tel" required>
+              </div>
+              <div>
+                <label for="lab-description">Açıklama</label>
+                <textarea id="lab-description" rows="2"></textarea>
+              </div>
+              <button type="submit">Laboratuvar Kaydını Güncelle</button>
+            </form>
+          </section>
+
+          <section id="gallery-iframe-sec" class="panel cell-panel" tabindex="-1" aria-labelledby="iframe-heading">
+            <h2 id="iframe-heading">Yerel Hızlı Referans Rehberi (Iframe)</h2>
+            <hr class="heading-rule">
+            <iframe class="lab-iframe" src="lab-guide-frame.html" title="CellposeDINO Mikroskopi Hızlı Rehberi" loading="lazy"></iframe>
+          </section>
+        </div>
+
+        <aside class="lab-side-panel" aria-labelledby="side-notes-heading">
+          <h2 id="side-notes-heading">Laboratuvar Açıklamaları</h2>
+          <hr class="heading-rule">
+          <p>Hasta Sesi V1.0 Baseline, mikroskobik hücre segmentasyonu ve sayımını yerel donanımda (RTX 3050 4 GB VRAM) erişilebilir kılmak için tasarlanmıştır.</p>
+          <p>Platformda kullanılan tüm laboratuvar adresleri ve telefon numaraları ders demosu için oluşturulmuş kurmaca kayıtlardır; gerçek hasta veya kurum verisi içermez.</p>
+          <p>Veritabanı kayıtları yalnızca sayısal analiz özetleri, hesap bilgileri ve kurmaca laboratuvar verilerinden oluşur. Yüklenen mikroskop görüntüleri kalıcı olarak saklanmaz.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Eski proje ekranları: kaynak uyumluluğu için korunmuştur, ana menüde görünmez. -->
+    <!-- 2. HASTANELER (HAZIRLIK) -->
+    <section id="view-hospitals" class="view" data-view="hospitals" aria-labelledby="hospitals-title" hidden>
+      <header class="page-header">
+        <p class="eyebrow">HASTANELER</p>
+        <h1 id="hospitals-title" tabindex="-1">Hastaneler</h1>
+        <p>Hastaneleri adıyla arayın, doktor listesini inceleyin ve konumu haritada açın.</p>
+      </header>
+      <section class="panel placeholder-panel">
+        <p class="eyebrow">HAZIRLIK AŞAMASINDA</p>
+        <h2>Bu ekran sonraki adımda eklenecek</h2>
+        <p class="section-description">Arama kutusu, ilçe, semt ve çalışma saatlerini içeren hastane kartları, Haritada Aç, Yakın Eczaneler ve branşa göre doktor listesi bu adreste yer alacak. Şimdilik mevcut ziyaret değerlendirme ekranını kullanabilirsiniz.</p>
+        <div class="placeholder-actions">
+          <a class="btn-link primary-link" href="#/hucre-analizi">Hücre Analizi ekranına geç</a>
+          <a class="btn-link secondary-link" href="#/ana-sayfa">Ana Sayfa’ya dön</a>
+        </div>
+      </section>
+    </section>
+
+    <!-- 3. DEĞERLENDİR (MEVCUT FORM KORUNUR) -->
+    <section id="view-evaluate" class="view" data-view="evaluate" aria-labelledby="evaluate-title" hidden>
+      <header class="page-header">
+        <p class="eyebrow">HASTA DEĞERLENDİRMESİ</p>
+        <h1 id="evaluate-title" tabindex="-1">Ziyaretiniz nasıldı?</h1>
+        <p>Doktorunuzla iletişiminizi ve hastanede aldığınız hizmeti yedi kısa soruyla değerlendirin.</p>
+        <span class="privacy">Kişisel kimlik veya sağlık bilgisi istenmez.</span>
+      </header>
+
+      <div class="evaluate-steps" aria-label="Değerlendirme aşamaları">
+        <ol>
+          <li id="stage-visit" aria-current="step">
+            <span class="step-body">
+              <strong>Ziyaretinizi seçin.</strong>
+              <span>Sırayla hastaneyi, branşı, doktoru ve ziyaret tarihini seçin. Ardından <strong>Sorulara başla</strong> düğmesine basın.</span>
+            </span>
+          </li>
+          <li id="stage-questions">
+            <span class="step-body">
+              <strong>Soruları yanıtlayın.</strong>
+              <span>Doktorunuzla iletişiminiz hakkında üç, hastane hizmetleri hakkında dört soruyu yanıtlayın.</span>
+            </span>
+          </li>
+          <li id="stage-report">
+            <span class="step-body">
+              <strong>Sonucu görün.</strong>
+              <span>Son yanıtınızla değerlendirme kaydedilir. Ardından <strong>Bu ziyaret</strong> ve <strong>Genel sonuçlar</strong> bölümlerini görebilirsiniz.</span>
+            </span>
+          </li>
+        </ol>
+      </div>
+
+      <div id="connection" class="notice" role="status" aria-live="polite" hidden></div>
+      <button id="retry-connection" type="button" class="secondary" hidden>Bağlantıyı yeniden dene</button>
+
+      <form id="evaluation" novalidate>
+        <section id="visit-stage" class="panel" aria-labelledby="visit-heading">
+          <p class="eyebrow">BAŞLAMADAN ÖNCE</p><h2 id="visit-heading" tabindex="-1">Ziyaret bilgileri</h2><p class="section-description">Önce hastane, branş ve doktorunuzu, ardından ziyaret tarihini seçin.</p>
+          <div class="field-grid">
+            <div class="field"><label for="hospitalId">Hastane</label><select id="hospitalId" name="hospitalId" required disabled><option value="">Hastane seçin</option></select><small id="hospitalId-error" class="field-error"></small></div>
+            <div class="field"><label for="branchId">Branş</label><select id="branchId" name="branchId" required disabled><option value="">Önce hastane seçin</option></select><small id="branchId-error" class="field-error"></small></div>
+            <div class="field"><label for="doctorId">Doktor</label><select id="doctorId" name="doctorId" required disabled><option value="">Önce branş seçin</option></select><small id="doctorId-error" class="field-error"></small></div>
+            <div class="field"><label for="visitDate">Ziyaret tarihi</label><input id="visitDate" name="visitDate" type="date" min="0001-01-01" required disabled aria-describedby="date-hint visitDate-error"><small id="date-hint">Bugün veya geçmiş bir tarih seçin.</small><small id="visitDate-error" class="field-error"></small></div>
+          </div>
+          <p id="visit-error" class="field-error" role="alert" hidden></p>
+          <div class="card-footer"><span>7 soru · Tek değerlendirme</span><button id="start" type="submit" disabled>Sorulara başla <span aria-hidden="true">→</span></button></div>
+        </section>
+        <section id="question-stage" class="panel question-panel" aria-labelledby="question-title" hidden>
+          <div class="question-meta"><span id="question-category" class="eyebrow"></span><span id="progress-text" role="status" aria-live="polite"></span></div><progress id="progress" max="7" value="1" aria-label="Soru ilerlemesi"></progress>
+          <p id="visit-context" class="context"></p><h2 id="question-title" tabindex="-1"></h2><p id="question-hint" class="section-description"></p>
+          <div id="question-options" class="options" role="group" aria-labelledby="question-title"></div>
+          <div id="waiting-area" hidden><label for="waitingMinutes">Bekleme süresi (dakika)</label><div class="minutes-row"><input id="waitingMinutes" type="number" min="0" max="2147483647" step="1" inputmode="numeric" placeholder="Örn. 25" aria-describedby="waiting-hint question-error"><button id="minutes-next" type="submit">Devam →</button></div><small id="waiting-hint">Erken veya zamanında kabul edildiyseniz 0 yazın.</small><button id="waiting-null" class="answer-option not-applicable" type="button" aria-pressed="false">Randevum yoktu / Hatırlamıyorum</button></div>
+          <p id="question-error" class="field-error" role="alert" hidden></p>
+          <div class="card-footer"><button id="back" class="text-button" type="button">← Geri</button><span id="question-footer">Seçtiğinizde sonraki soruya geçilir.</span></div>
+        </section>
+        <section id="save-stage" class="panel save-panel" aria-labelledby="save-title" hidden><p class="eyebrow">DEĞERLENDİRMENİZ</p><h2 id="save-title" tabindex="-1">Kaydediliyor…</h2><p id="save-message" role="status" aria-live="polite"></p><button id="retry-save" type="button" hidden>Tekrar dene</button></section>
+      </form>
+      <section id="report-stage" aria-labelledby="report-title" hidden>
+        <section class="panel personal-report">
+          <div class="personal-report-info">
+            <p class="eyebrow">DEĞERLENDİRMENİZ KAYDEDİLDİ</p>
+            <h2 id="report-title" tabindex="-1">Bu ziyaret</h2>
+            <p id="personal-context" class="context"></p>
+            <p class="record-label">Ziyaret numarası</p>
+            <p id="visit-number" class="record-number"></p>
+          </div>
+          <div id="personal-score" class="personal-report-score"></div>
+        </section>
+        <div class="results-heading"><h2>Genel sonuçlar</h2><p>Mevcut değerlendirmelerin tamamını içerir.</p></div>
+        <div class="results-grid"><section class="profile panel"><p class="eyebrow">DOKTOR PROFİLİ</p><h3 id="profile-name"></h3><p id="profile-detail" class="context"></p><div id="profile-result"></div><p class="profile-note">Bu puan hastaların iletişim deneyimini yansıtır. Klinik başarı ve mesleki liyakat hakkında sonuç üretmez.</p></section>
+        <section class="panel service-summary"><p class="eyebrow">HASTANE &amp; BRANŞ</p><h3>Hizmet deneyimi</h3><p id="services-context" class="context"></p><div id="services-result" class="metrics"></div><p class="muted">Her ölçüt kendi birimi ve geçerli yanıt sayısıyla gösterilir.</p></section></div>
+        <button id="new-evaluation" class="secondary" type="button">Yeni değerlendirme</button>
+      </section>
+    </section>
+
+    <!-- 4. KARŞILAŞTIR (HAZIRLIK) -->
+    <section id="view-compare" class="view" data-view="compare" aria-labelledby="compare-title" hidden>
+      <header class="page-header">
+        <p class="eyebrow">KARŞILAŞTIR</p>
+        <h1 id="compare-title" tabindex="-1">Hastaneleri karşılaştırın</h1>
+        <p>Aynı branşta iki hastaneyi doktorla iletişim, bekleme süresi ve temizlik gibi ölçütlerle yan yana karşılaştırın.</p>
+      </header>
+      <section class="panel placeholder-panel">
+        <p class="eyebrow">HAZIRLIK AŞAMASINDA</p>
+        <h2>Karşılaştırma ekranı sonraki adımda eklenecek</h2>
+        <p class="section-description">İki farklı hastane, ortak branş ve dönem seçerek doktor iletişimi, bekleme, yön bulma, temizlik ve görsel sıra takibi sonuçlarını birim ve geçerli yanıt sayısıyla yan yana görebileceksiniz.</p>
+        <div class="placeholder-actions">
+          <a class="btn-link primary-link" href="#/hucre-analizi">Hücre Analizi ekranına geç</a>
+          <a class="btn-link secondary-link" href="#/ana-sayfa">Ana Sayfa’ya dön</a>
+        </div>
+      </section>
+    </section>
+
+    <!-- 5A. SORUN BİLDİRİMİ · YENİ BİLDİRİM (HAZIRLIK) -->
+    <section id="view-issue-new" class="view" data-view="issue-new" aria-labelledby="issue-new-title" hidden>
+      <header class="page-header">
+        <p class="eyebrow">SORUN BİLDİRİMİ</p>
+        <h1 id="issue-new-title" tabindex="-1">Yeni Bildirim</h1>
+        <p>Hastane ziyaretinizde yaşadığınız bir sorunu bildirin. Takip numaranızla bildiriminizin durumunu ve kurumun yanıtını görün.</p>
+      </header>
+      <section class="panel placeholder-panel">
+        <p class="eyebrow">HAZIRLIK AŞAMASINDA</p>
+        <h2>Yeni bildirim formu sonraki adımda eklenecek</h2>
+        <p class="section-description">Hastane, branş, kategori, başlık ve açıklama alanlarını doldurup bildirim gönderdiğinizde size özel bir takip numarası gösterilecektir.</p>
+        <div class="placeholder-actions">
+          <a class="btn-link secondary-link" href="#/sorun-bildirimi/takip">Bildirim Takibi’ne geç</a>
+          <a class="btn-link secondary-link" href="#/ana-sayfa">Ana Sayfa’ya dön</a>
+        </div>
+      </section>
+    </section>
+
+    <!-- 5B. SORUN BİLDİRİMİ · BİLDİRİM TAKİBİ (HAZIRLIK) -->
+    <section id="view-issue-track" class="view" data-view="issue-track" aria-labelledby="issue-track-title" hidden>
+      <header class="page-header">
+        <p class="eyebrow">SORUN BİLDİRİMİ</p>
+        <h1 id="issue-track-title" tabindex="-1">Bildirim Takibi</h1>
+        <p>Hastane ziyaretinizde yaşadığınız bir sorunu bildirin. Takip numaranızla bildiriminizin durumunu ve kurumun yanıtını görün.</p>
+      </header>
+      <section class="panel placeholder-panel">
+        <p class="eyebrow">HAZIRLIK AŞAMASINDA</p>
+        <h2>Takip ekranı sonraki adımda eklenecek</h2>
+        <p class="section-description">Takip numaranızı girerek bildiriminizin güncel durumunu ve kurumun yanıtını bu ekrandan izleyebileceksiniz.</p>
+        <div class="placeholder-actions">
+          <a class="btn-link secondary-link" href="#/sorun-bildirimi/yeni">Yeni Bildirim’e geç</a>
+          <a class="btn-link secondary-link" href="#/ana-sayfa">Ana Sayfa’ya dön</a>
+        </div>
+      </section>
+    </section>
+
+    <!-- 6A-6C. GİRİŞ, KAYIT VE ADMİN GİRİŞİ: Aurora karşılama ekranındaki cam efektli kartlarda yer alır. -->
+
+    <!-- 6D. HESABIM (KULLANICI PROFİL FORMU + ÇIKIŞ) -->
+    <section id="view-account" class="view" data-view="account" aria-labelledby="account-title" hidden>
+      <header class="page-header">
+        <p class="eyebrow">OTURUM</p>
+        <h1 id="account-title" tabindex="-1">Hesabım</h1>
+        <hr class="heading-rule">
+        <p>PostgreSQL’de kayıtlı profil bilgilerinizi görüntüleyin veya güncelleyin.</p>
+      </header>
+      <section class="panel cell-panel">
+        <div class="profile-avatar-row">
+          <img id="acc-avatar-preview" src="assets/nabiz/nabiz-fallback.png" alt="Profil görseli">
+          <div>
+            <strong id="acc-username">—</strong><br>
+            <span id="acc-email" class="muted">—</span> · <span id="acc-role" class="muted">—</span>
+          </div>
+        </div>
+        <p id="account-status" class="notice" role="status" hidden></p>
+        <form id="account-form" class="auth-form">
+          <div>
+            <label for="acc-full-name">Ad Soyad (Metin)</label>
+            <input id="acc-full-name" type="text" maxlength="80">
+          </div>
+          <div class="field-row">
+            <div>
+              <label for="acc-phone">Telefon</label>
+              <input id="acc-phone" type="tel" maxlength="30">
+            </div>
+            <div>
+              <label for="acc-birth-date">Doğum Tarihi (Tarih)</label>
+              <input id="acc-birth-date" type="date">
+            </div>
+          </div>
+          <div>
+            <label for="acc-address">Adres</label>
+            <input id="acc-address" type="text" maxlength="200">
+          </div>
+          <div>
+            <label for="acc-avatar-url">Profil Görseli (Resim)</label>
+            <select id="acc-avatar-url">
+              <option value="assets/nabiz/nabiz-fallback.png">Nabız Maskotu</option>
+              <option value="assets/cell/example.webp">Örnek Mikroskop Görseli</option>
+            </select>
+          </div>
+          <div class="cell-actions">
+            <button type="submit">Profili Kaydet</button>
+            <button id="account-logout-btn" class="secondary" type="button">Güvenli Çıkış</button>
+          </div>
+        </form>
+      </section>
+    </section>
+
+    <!-- 6E. ADMİN PANELİ -->
+    <section id="view-admin" class="view" data-view="admin" aria-labelledby="admin-title" hidden>
+      <header class="page-header">
+        <p class="eyebrow">YÖNETİCİ PANELİ</p>
+        <h1 id="admin-title" tabindex="-1">Sistem ve Analiz Yönetimi</h1>
+        <hr class="heading-rule">
+        <p>Kayıtlı kullanıcılar, gerçek analiz kayıtları, model kullanım istatistikleri ve servis durumları.</p>
+      </header>
+      <section class="panel cell-panel">
+        <div class="cell-actions">
+          <button id="admin-refresh-btn" type="button">Verileri Yenile</button>
+          <span id="admin-services-text" class="muted">Servis durumları yükleniyor…</span>
+        </div>
+        <p id="admin-status" class="notice" role="status" hidden></p>
+        <div class="cell-metrics">
+          <div><small>Kayıtlı Kullanıcı</small><strong id="admin-user-count">0</strong></div>
+          <div><small>Toplam Analiz</small><strong id="admin-analysis-count">0</strong></div>
+          <div><small>Tespit Edilen Hücre</small><strong id="admin-total-cells">0</strong></div>
+          <div><small>Aktif Model</small><strong>cpdino-vitb</strong></div>
+        </div>
+
+        <h2>Model Kullanım İstatistikleri</h2>
+        <div class="cell-table-wrap">
+          <table class="cell-table">
+            <thead><tr><th>Model</th><th>Cihaz</th><th>Çalıştırma</th><th>Toplam Hücre</th><th>Ort. Süre</th></tr></thead>
+            <tbody id="admin-model-rows"></tbody>
+          </table>
+        </div>
+
+        <h2>Kayıtlı Kullanıcılar</h2>
+        <div class="cell-table-wrap">
+          <table class="cell-table">
+            <thead><tr><th>Kullanıcı Adı</th><th>E-posta</th><th>Rol</th><th>Ad Soyad</th><th>Kayıt Tarihi</th></tr></thead>
+            <tbody id="admin-users-rows"></tbody>
+          </table>
+        </div>
+
+        <h2>Gerçek Analiz Kayıtları</h2>
+        <div class="cell-table-wrap">
+          <table class="cell-table">
+            <thead><tr><th>Tarih</th><th>Kullanıcı</th><th>Model</th><th>Cihaz</th><th>Hücre</th><th>Süre</th></tr></thead>
+            <tbody id="admin-analyses-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+
+    <footer>Hasta Sesi <span>Yapay zekâ ile hücreleri keşfedin.</span></footer>
+  </main>
+
+  <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title" hidden>
+    <div class="welcome-aurora" aria-hidden="true"></div>
+
+    <header class="welcome-topbar">
+      <a class="welcome-brand" href="#/ana-sayfa"><span class="brand-mark" aria-hidden="true">h<span>•</span></span>Hasta Sesi</a>
+    </header>
+
+    <div class="welcome-stage">
+      <!-- 1. ANA AURORA KARŞILAMA -->
+      <div id="welcome-panel-hero" class="welcome-hero welcome-panel is-active" data-welcome-panel="hero">
+        <p class="welcome-eyebrow">HASTA SESİ</p>
+        <h2 id="welcome-title" class="welcome-title" tabindex="-1">
+          <span class="welcome-title-line">
+            <span class="welcome-word" style="--word-index:0">Sağlıkta</span>
+            <span class="welcome-word" style="--word-index:1">sizin</span>
+            <span class="welcome-word" style="--word-index:2">de</span>
+          </span>
+          <span class="welcome-title-line welcome-title-accent">
+            <span class="welcome-word" style="--word-index:3">bir</span>
+            <span class="welcome-word" style="--word-index:4">sesiniz</span>
+            <span class="welcome-word" style="--word-index:5">var.</span>
+          </span>
+        </h2>
+        <p class="welcome-subtitle">Hücreleri keşfedin, mikroskop görüntülerini analiz edin ve yapay zekânın araştırmadaki gücünü deneyimleyin.</p>
+        <div class="welcome-auth-actions" role="group" aria-label="Giriş ve hesap seçenekleri">
+          <button id="welcome-google-btn" class="welcome-auth-btn is-primary" type="button">Google ile devam et</button>
+          <a id="welcome-email-login" class="welcome-auth-btn is-secondary" href="#/giris">E-posta ile giriş yap</a>
+          <a id="welcome-register-btn" class="welcome-auth-btn is-secondary" href="#/hesap-olustur">Yeni hesap oluştur</a>
+          <a id="welcome-admin-login" class="welcome-auth-btn is-admin" href="#/admin-giris">Admin girişi</a>
+        </div>
+        <p id="welcome-auth-status" class="welcome-auth-notice" role="status" hidden></p>
+      </div>
+
+      <!-- 2. E-POSTA İLE GİRİŞ KARTI (AURORA ÜZERİNDE CAM EFEKTİ) -->
+      <div id="welcome-panel-login" class="welcome-auth-card welcome-panel" data-welcome-panel="login" aria-labelledby="login-title" hidden>
+        <div class="welcome-card-top">
+          <a class="welcome-back-link" href="#/ana-sayfa">← Geri Dön</a>
+          <span class="welcome-card-badge">HESAP</span>
+        </div>
+        <h2 id="login-title" class="welcome-card-title" tabindex="-1">E-posta ile Giriş Yap</h2>
+        <p class="welcome-card-desc">E-posta adresiniz veya kullanıcı adınızla giriş yaparak hücre analiz laboratuvarına geçin.</p>
+        <p id="login-status" class="welcome-card-notice" role="status" hidden></p>
+        <form id="login-form" class="welcome-glass-form">
+          <div class="welcome-field">
+            <label for="login-identifier">E-posta veya Kullanıcı Adı</label>
+            <input id="login-identifier" type="text" autocomplete="username" required placeholder="ornek@eposta.com">
+          </div>
+          <div class="welcome-field">
+            <label for="login-password">Parola</label>
+            <input id="login-password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="welcome-auth-btn is-primary welcome-submit-btn" type="submit">Giriş Yap</button>
+        </form>
+        <div class="welcome-card-divider"><span>veya</span></div>
+        <button id="login-google-btn" class="welcome-auth-btn is-secondary welcome-submit-btn" type="button">Google ile devam et</button>
+        <div class="welcome-card-footer">
+          <span>Hesabınız yok mu?</span>
+          <a href="#/hesap-olustur">Yeni hesap oluştur</a>
+        </div>
+      </div>
+
+      <!-- 3. YENİ HESAP OLUŞTUR KARTI (AURORA ÜZERİNDE CAM EFEKTİ) -->
+      <div id="welcome-panel-register" class="welcome-auth-card welcome-auth-card-wide welcome-panel" data-welcome-panel="register" aria-labelledby="register-title" hidden>
+        <div class="welcome-card-top">
+          <a class="welcome-back-link" href="#/ana-sayfa">← Geri Dön</a>
+          <span class="welcome-card-badge">YENİ HESAP</span>
+        </div>
+        <h2 id="register-title" class="welcome-card-title" tabindex="-1">Yeni Hesap Oluştur</h2>
+        <p class="welcome-card-desc">Parolanız sunucuda tuzlu <code>scrypt</code> özetiyle güvenli biçimde saklanır.</p>
+        <p id="register-status" class="welcome-card-notice" role="status" hidden></p>
+        <form id="register-form" class="welcome-glass-form">
+          <div class="welcome-field-row">
+            <div class="welcome-field">
+              <label for="reg-username">Kullanıcı Adı</label>
+              <input id="reg-username" type="text" autocomplete="username" required minlength="3" maxlength="40" placeholder="arastirmaci1">
+            </div>
+            <div class="welcome-field">
+              <label for="reg-email">E-posta</label>
+              <input id="reg-email" type="email" autocomplete="email" required placeholder="ornek@eposta.com">
+            </div>
+          </div>
+          <div class="welcome-field-row">
+            <div class="welcome-field">
+              <label for="reg-password">Parola (en az 6 karakter)</label>
+              <input id="reg-password" type="password" autocomplete="new-password" required minlength="6">
+            </div>
+            <div class="welcome-field">
+              <label for="reg-full-name">Ad Soyad (İsteğe bağlı)</label>
+              <input id="reg-full-name" type="text" maxlength="80">
+            </div>
+          </div>
+          <div class="welcome-field-row">
+            <div class="welcome-field">
+              <label for="reg-phone">Telefon (Kurmaca / İsteğe bağlı)</label>
+              <input id="reg-phone" type="tel" maxlength="30" placeholder="0212 000 00 00">
+            </div>
+            <div class="welcome-field">
+              <label for="reg-birth-date">Doğum Tarihi (İsteğe bağlı)</label>
+              <input id="reg-birth-date" type="date">
+            </div>
+          </div>
+          <div class="welcome-field">
+            <label for="reg-address">Adres (Kurmaca / İsteğe bağlı)</label>
+            <input id="reg-address" type="text" maxlength="200">
+          </div>
+          <button class="welcome-auth-btn is-primary welcome-submit-btn" type="submit">Hesap Oluştur</button>
+        </form>
+        <div class="welcome-card-footer">
+          <span>Zaten hesabınız var mı?</span>
+          <a href="#/giris">E-posta ile giriş yap</a>
+        </div>
+      </div>
+
+      <!-- 4. ADMİN GİRİŞ KARTI (AURORA ÜZERİNDE CAM EFEKTİ) -->
+      <div id="welcome-panel-admin-login" class="welcome-auth-card welcome-panel" data-welcome-panel="admin-login" aria-labelledby="admin-login-title" hidden>
+        <div class="welcome-card-top">
+          <a class="welcome-back-link" href="#/ana-sayfa">← Geri Dön</a>
+          <span class="welcome-card-badge">YÖNETİM</span>
+        </div>
+        <h2 id="admin-login-title" class="welcome-card-title" tabindex="-1">Admin Girişi</h2>
+        <p class="welcome-card-desc">Yalnızca yönetici rolüne sahip hesaplar içindir. Yerel ders demosunda <code>SEED_DEMO_ADMIN=true</code> ile etkinleştirilir.</p>
+        <p id="admin-login-status" class="welcome-card-notice" role="status" hidden></p>
+        <form id="admin-login-form" class="welcome-glass-form">
+          <div class="welcome-field">
+            <label for="admin-login-identifier">Yönetici Kullanıcı Adı</label>
+            <input id="admin-login-identifier" type="text" autocomplete="username" required placeholder="admin">
+          </div>
+          <div class="welcome-field">
+            <label for="admin-login-password">Yönetici Parolası</label>
+            <input id="admin-login-password" type="password" autocomplete="current-password" required>
+          </div>
+          <button class="welcome-auth-btn is-primary welcome-submit-btn" type="submit">Admin Olarak Giriş Yap</button>
+        </form>
+        <div class="welcome-card-footer">
+          <span>Standart kullanıcı mısınız?</span>
+          <a href="#/giris">E-posta ile giriş yap</a>
+        </div>
+      </div>
+    </div>
+
+    <p class="welcome-footnote">Hücre analizi · Yerel eğitim projesi</p>
+  </section>
+
+  <aside id="nabiz-assistant" class="nabiz-host" data-mode="corner" aria-label="Nabız dijital asistan">
+    <div id="nabiz-bubble" class="nabiz-bubble" role="status" aria-live="polite" hidden>
+      <div class="nabiz-bubble-head">
+        <span class="nabiz-bubble-title"><span class="nabiz-dot" aria-hidden="true"></span><span id="nabiz-bubble-title">Nabız</span></span>
+        <button id="nabiz-bubble-close" class="nabiz-bubble-close" type="button" aria-label="Nabız mesajını kapat">✕</button>
+      </div>
+      <p id="nabiz-bubble-text" class="nabiz-bubble-text"></p>
+    </div>
+
+    <div id="nabiz-dock" class="nabiz-dock">
+      <div id="nabiz-menu" class="nabiz-menu" role="group" aria-label="Nabız yardım eylemleri" hidden>
+        <button id="nabiz-intro-btn" class="nabiz-menu-btn is-primary" type="button">Sayfayı Tanıt</button>
+        <button id="nabiz-ask-btn" class="nabiz-menu-btn" type="button">Soru Sor</button>
+        <button id="nabiz-reset-pos-btn" class="nabiz-menu-btn is-subtle" type="button" hidden>Konumu Sıfırla</button>
+        <button id="nabiz-minimize-btn" class="nabiz-menu-btn is-subtle" type="button">Küçült</button>
+      </div>
+      <button id="nabiz-trigger" class="nabiz-avatar-btn" type="button" aria-label="Nabız dijital asistan menüsü" aria-expanded="false" aria-controls="nabiz-menu">
+        <canvas id="nabiz-canvas" class="nabiz-canvas" aria-hidden="true"></canvas>
+        <img id="nabiz-fallback" class="nabiz-fallback" src="assets/nabiz/nabiz-fallback.png" alt="" hidden>
+      </button>
+    </div>
+
+    <button id="nabiz-restore" class="nabiz-restore-btn" type="button" aria-label="Nabız asistanını yeniden aç" hidden>
+      <span class="nabiz-dot" aria-hidden="true"></span>
+      <span>Nabız</span>
+    </button>
+  </aside>
+
+  <!-- Sohbet penceresi sürüklenen maskot transform katmanından bağımsızdır (position: fixed viewport referansı korunur). -->
+  <section id="nabiz-chat" class="nabiz-chat" aria-labelledby="nabiz-chat-heading" hidden>
+    <div id="nabiz-chat-head" class="nabiz-chat-head">
+      <div class="nabiz-chat-title-wrap">
+        <span class="nabiz-dot" aria-hidden="true"></span>
+        <h2 id="nabiz-chat-heading" class="nabiz-chat-title">Nabız · Soru Sor</h2>
+      </div>
+      <div class="nabiz-chat-controls" role="group" aria-label="Sohbet penceresi kontrolleri">
+        <button id="nabiz-chat-minimize" class="nabiz-win-btn" type="button" aria-label="Sohbet penceresini küçült" title="Küçült">−</button>
+        <button id="nabiz-chat-maximize" class="nabiz-win-btn nabiz-desktop-only" type="button" aria-label="Sohbet penceresini büyüt" aria-pressed="false" title="Büyüt">□</button>
+        <button id="nabiz-chat-close" class="nabiz-win-btn" type="button" aria-label="Soru Sor panelini kapat" title="Kapat">✕</button>
+      </div>
+    </div>
+    <p class="nabiz-chat-note">Yalnızca Hasta Sesi kullanımı içindir. Kimlik veya sağlık bilgisi paylaşmayın.</p>
+    <div id="nabiz-chat-log" class="nabiz-chat-log" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <div class="nabiz-suggestions-wrap">
+      <button id="nabiz-suggestions-toggle" class="nabiz-suggestions-toggle" type="button" aria-expanded="true" aria-controls="nabiz-chat-suggestions">
+        <span>Hazır sorular</span>
+        <span class="nabiz-suggestions-chevron" aria-hidden="true">▾</span>
+      </button>
+      <div id="nabiz-chat-suggestions" class="nabiz-chat-suggestions" aria-label="Önerilen sorular"></div>
+    </div>
+    <form id="nabiz-chat-form" class="nabiz-chat-form" novalidate>
+      <label class="nabiz-sr-only" for="nabiz-chat-input">Nabız’a sorunuz</label>
+      <input id="nabiz-chat-input" class="nabiz-chat-input" type="text" maxlength="300" autocomplete="off" placeholder="Site kullanımıyla ilgili sorunuz…">
+      <button id="nabiz-chat-send" class="nabiz-chat-send" type="submit">Gönder</button>
+    </form>
+    <div class="nabiz-resize-handle nabiz-resize-n" data-resize="n" aria-hidden="true"></div>
+    <div class="nabiz-resize-handle nabiz-resize-s" data-resize="s" aria-hidden="true"></div>
+    <div class="nabiz-resize-handle nabiz-resize-e" data-resize="e" aria-hidden="true"></div>
+    <div class="nabiz-resize-handle nabiz-resize-w" data-resize="w" aria-hidden="true"></div>
+    <div class="nabiz-resize-handle nabiz-resize-ne" data-resize="ne" aria-hidden="true"></div>
+    <div class="nabiz-resize-handle nabiz-resize-nw" data-resize="nw" aria-hidden="true"></div>
+    <div class="nabiz-resize-handle nabiz-resize-se" data-resize="se" aria-hidden="true"></div>
+    <div class="nabiz-resize-handle nabiz-resize-sw" data-resize="sw" aria-hidden="true"></div>
+  </section>
+</body>
+</html>

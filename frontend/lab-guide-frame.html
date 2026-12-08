@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CellposeDINO Hızlı Rehber</title>
+  <style>
+    body { margin: 0; padding: 16px; font-family: system-ui, -apple-system, sans-serif; background: #f4f8f4; color: #16302a; line-height: 1.5; font-size: 14px; }
+    h3 { margin: 0 0 8px; color: #155e56; font-size: 16px; }
+    hr { border: 0; border-top: 1px solid #c9dcd0; margin: 8px 0 12px; }
+    ul { margin: 0; padding-left: 18px; }
+    li { margin-bottom: 6px; }
+    code { background: #e4efe7; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h3>CellposeDINO ViT-B · Görüntü Hazırlama Notları</h3>
+  <hr>
+  <ul>
+    <li><strong>Desteklenen biçimler:</strong> PNG, JPEG, WEBP ve tek kareli 2D TIFF (en fazla 5 MB).</li>
+    <li><strong>Çözünürlük sınırı:</strong> En az 32×32 piksel, en fazla 4.000.000 piksel.</li>
+    <li><strong>Donanım hedefi:</strong> RTX 3050 Laptop GPU (4 GB VRAM) için <code>batch_size=1</code>, <code>bsize=384</code> (OOM durumunda <code>CELLPOSE_TILE=256</code>).</li>
+    <li><strong>Gizlilik:</strong> Yalnızca anonim araştırma ve eğitim görüntüleri yükleyin; ham görüntüler veritabanına kaydedilmez.</li>
+  </ul>
+</body>
+</html>

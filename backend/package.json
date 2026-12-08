@@ -1,0 +1,16 @@
+{
+  "name": "hasta-sesi-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "db:setup": "node --env-file=.env scripts/setup-db.js",
+    "check": "node --env-file=.env scripts/check.js",
+    "check:evaluation": "node --env-file=.env scripts/check-evaluation.js",
+    "check:wizard": "node --env-file=.env scripts/check-wizard.js"
+  },
+  "dependencies": { "express": "^5.1.0", "pg": "^8.16.0" }
+}
