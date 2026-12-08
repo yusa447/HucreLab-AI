@@ -1,0 +1,10 @@
+{
+  "pgBinDir": ".local/pgsql/bin",
+  "pgDataDir": ".local/pgdata",
+  "pgPort": 5432,
+  "backendPort": 3000,
+  "aiPort": 8001,
+  "frontendPort": 5500,
+  "aiPythonExe": "ai_service/.venv-cuda/Scripts/python.exe",
+  "aiDevice": "cuda"
+}

@@ -1,0 +1,6 @@
+cellpose==4.2.1.1
+dinov3 @ git+https://github.com/facebookresearch/dinov3.git@6876159a11b4df116f30f667f8c9888617df0751
+numpy>=2.0,<3
+pillow>=10,<14
+fastapi>=0.115,<1
+uvicorn>=0.30,<1

@@ -1,0 +1,331 @@
+/* New AI, Auth, Admin & ALMS Gallery styles: existing home and Aurora styles preserved. */
+.cell-panel { max-width: 1000px; }
+.cell-panel label { display:block; font-weight:600; margin:16px 0 8px; }
+.cell-panel input[type=file] { width:100%; max-width:560px; }
+.cell-actions { display:flex; gap:12px; flex-wrap:wrap; margin:16px 0; align-items:center; }
+.cell-actions .secondary { margin:0; }
+.cell-images { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:20px 0; }
+.cell-images figure { margin:0; min-width:0; }
+.cell-images figcaption { font-weight:600; margin:0 0 8px; font-size:14px; }
+.cell-images img { display:block; width:100%; max-height:480px; object-fit:contain; border:1px solid var(--line); border-radius:12px; background:#f1f5f2; }
+.cell-metrics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:16px 0; }
+.cell-metrics div { background:#eef5ef; border-radius:12px; padding:14px; min-width:0; border:1px solid #c5dfd0; }
+.cell-metrics small { display:block; color:var(--muted); margin-bottom:7px; }
+.cell-metrics strong { font-size:clamp(19px,2.4vw,27px); color:var(--green); overflow-wrap:anywhere; }
+.cell-table-wrap { overflow-x:auto; margin:16px 0; }
+.cell-table { width:100%; border-collapse:collapse; font-size:14px; text-align:left; }
+.cell-table th,.cell-table td { padding:12px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.cell-table th { background:#eef5ef; }
+.cell-table-bottom td { vertical-align:bottom; height:52px; }
+.cell-table em { font-style:italic; color:#1f5b4e; }
+.cell-table u { text-decoration:underline; text-underline-offset:3px; color:#155e56; }
+.cell-table del { text-decoration:line-through; color:#7a8a82; }
+#cells-download { display:inline-flex; margin-top:12px; }
+#cells-images[hidden],#cells-result[hidden],#cells-status[hidden],.nav-list li[hidden] { display:none!important; }
+
+/* Baslik altinda yatay cizgi (ALMS #17) */
+.heading-rule { border:0; border-top:2px solid #9bc8b1; margin:10px 0 14px; max-width:220px; }
+
+/* Aurora karsilama ekrani 4 uyelik secenegi (mevcut Aurora tasarimiyla uyumlu) */
+.welcome-auth-actions {
+  display:grid;
+  grid-template-columns:repeat(2, minmax(190px, 240px));
+  gap:12px;
+  justify-content:center;
+  margin-top:22px;
+}
+.welcome-auth-btn {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:46px;
+  padding:11px 18px;
+  border-radius:999px;
+  font-weight:600;
+  font-size:15px;
+  text-decoration:none;
+  cursor:pointer;
+  transition:transform .18s ease, background .18s ease, border-color .18s ease;
+}
+.welcome-auth-btn.is-primary {
+  background:#2eb872;
+  color:#08241d;
+  border:1px solid rgba(154,240,189,.75);
+}
+.welcome-auth-btn.is-secondary {
+  background:rgba(247,246,241,.12);
+  color:#f4faf6;
+  border:1px solid rgba(120,201,154,.45);
+}
+.welcome-auth-btn.is-admin {
+  background:rgba(13,44,37,.65);
+  color:#bfead0;
+  border:1px solid rgba(120,201,154,.55);
+}
+.welcome-auth-btn:hover { transform:translateY(-1px); filter:brightness(1.06); }
+.welcome-auth-notice {
+  max-width:520px;
+  margin:14px auto 0;
+  padding:10px 14px;
+  border-radius:10px;
+  background:rgba(10,32,27,.82);
+  color:#f8dede;
+  border:1px solid rgba(235,120,120,.55);
+  font-size:14px;
+}
+
+/* Aurora uzerinde ortalanmis yari saydam cam efektli giris/kayit kartlari */
+.welcome-stage {
+  position:relative;
+  z-index:2;
+  flex:1 1 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  padding:16px 0 24px;
+}
+.welcome-panel[hidden] { display:none!important; }
+.welcome-panel.is-active {
+  animation:welcomeCardIn .32s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes welcomeCardIn {
+  from { opacity:0; transform:translateY(14px) scale(.985); }
+  to { opacity:1; transform:translateY(0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-panel.is-active { animation:none; }
+}
+.welcome-auth-card {
+  width:min(100%, 460px);
+  padding:26px 26px 24px;
+  border-radius:20px;
+  background:rgba(7, 30, 24, 0.72);
+  border:1px solid rgba(120, 201, 154, 0.36);
+  box-shadow:0 24px 64px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(247, 246, 241, 0.08);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  color:#f4faf6;
+  text-align:left;
+}
+.welcome-auth-card-wide { width:min(100%, 580px); }
+.welcome-card-top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:14px;
+}
+.welcome-back-link {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:7px 13px;
+  border-radius:999px;
+  background:rgba(247, 246, 241, 0.09);
+  border:1px solid rgba(120, 201, 154, 0.34);
+  color:#d9f2e4;
+  font-size:13px;
+  font-weight:600;
+  text-decoration:none;
+  transition:background .18s ease, border-color .18s ease;
+}
+.welcome-back-link:hover {
+  background:rgba(247, 246, 241, 0.16);
+  border-color:rgba(120, 201, 154, 0.65);
+}
+.welcome-card-badge {
+  font-size:11px;
+  letter-spacing:1.8px;
+  font-weight:700;
+  color:#78c99a;
+}
+.welcome-card-title {
+  margin:0 0 8px;
+  font-size:clamp(22px, 3vw, 28px);
+  line-height:1.2;
+  color:#f7f6f1;
+}
+.welcome-card-desc {
+  margin:0 0 18px;
+  font-size:14px;
+  line-height:1.55;
+  color:#cde4d8;
+}
+.welcome-card-desc code {
+  background:rgba(120, 201, 154, 0.16);
+  color:#a8f0c6;
+  padding:2px 6px;
+  border-radius:6px;
+  font-size:12px;
+}
+.welcome-card-notice {
+  margin:0 0 14px;
+  padding:10px 13px;
+  border-radius:10px;
+  background:rgba(36, 123, 98, 0.32);
+  border:1px solid rgba(120, 201, 154, 0.45);
+  color:#e4f7ec;
+  font-size:13px;
+}
+.welcome-card-notice.error {
+  background:rgba(130, 28, 36, 0.45);
+  border-color:rgba(245, 130, 138, 0.55);
+  color:#ffe3e6;
+}
+.welcome-glass-form { display:grid; gap:12px; }
+.welcome-field-row { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; }
+.welcome-field label {
+  display:block;
+  margin:0 0 6px;
+  font-size:13px;
+  font-weight:600;
+  color:#d8efe2;
+}
+.welcome-field input {
+  width:100%;
+  padding:10px 12px;
+  border-radius:10px;
+  border:1px solid rgba(120, 201, 154, 0.35);
+  background:rgba(4, 20, 16, 0.65);
+  color:#f7f6f1;
+  font:inherit;
+  font-size:14px;
+  transition:border-color .18s ease, box-shadow .18s ease;
+}
+.welcome-field input::placeholder { color:rgba(205, 228, 216, 0.5); }
+.welcome-field input:focus {
+  outline:none;
+  border-color:#78c99a;
+  box-shadow:0 0 0 3px rgba(120, 201, 154, 0.22);
+}
+.welcome-submit-btn { width:100%; margin-top:4px; }
+.welcome-card-divider {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin:14px 0;
+  color:rgba(205, 228, 216, 0.72);
+  font-size:12px;
+}
+.welcome-card-divider::before, .welcome-card-divider::after {
+  content:'';
+  flex:1;
+  border-top:1px solid rgba(120, 201, 154, 0.25);
+}
+.welcome-card-footer {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:16px;
+  padding-top:14px;
+  border-top:1px solid rgba(120, 201, 154, 0.2);
+  font-size:13px;
+  color:#cde4d8;
+}
+.welcome-card-footer a {
+  color:#8be2b1;
+  font-weight:600;
+  text-decoration:none;
+}
+.welcome-card-footer a:hover { text-decoration:underline; }
+
+/* Auth & Profile & Admin formlari */
+.auth-form { display:grid; gap:12px; max-width:560px; }
+.auth-form .field-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.auth-form input, .auth-form select, .auth-form textarea {
+  width:100%; padding:10px 12px; border:1px solid #9bc8b1; border-radius:10px; background:#fff; font:inherit;
+}
+.auth-divider { display:flex; align-items:center; gap:10px; margin:16px 0; color:var(--muted); font-size:13px; max-width:560px; }
+.auth-divider::before, .auth-divider::after { content:''; flex:1; border-top:1px solid var(--line); }
+.profile-avatar-row { display:flex; align-items:center; gap:14px; margin-bottom:12px; }
+.profile-avatar-row img { width:68px; height:68px; object-fit:cover; border-radius:50%; border:2px solid #2eb872; background:#eef5ef; }
+
+/* ALMS #6, #7, #14, #16, #20, #22, #23, #24, #25 — Hucre Galerisi & Laboratuvar */
+.ticker-bar {
+  overflow:hidden;
+  border:2px solid #2eb872;
+  border-radius:10px;
+  background:#eef6f0;
+  padding:9px 0;
+  margin-bottom:16px;
+}
+.ticker-track {
+  display:inline-block;
+  white-space:nowrap;
+  padding-left:100%;
+  font-weight:600;
+  color:#155e56;
+  animation:hsTicker 22s linear infinite;
+}
+@keyframes hsTicker {
+  0% { transform:translateX(0); }
+  100% { transform:translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ticker-track { animation:none; padding-left:14px; white-space:normal; }
+}
+.jump-links { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0 18px; }
+.jump-links a {
+  padding:6px 12px; border-radius:999px; border:1px solid #2eb872; background:#eef6f0;
+  color:#155e56; font-size:13px; font-weight:600; text-decoration:none;
+}
+.gallery-layout { display:flex; gap:20px; align-items:flex-start; }
+.gallery-main { flex:1 1 65%; min-width:0; }
+.lab-side-panel {
+  flex:0 0 300px;
+  background:rgba(238,246,240,.86);
+  border:2px solid #78c99a;
+  border-radius:14px;
+  padding:16px;
+}
+.lab-side-panel h2 { margin-top:0; font-size:18px; }
+.lab-side-panel p { font-size:14px; line-height:1.55; margin:0 0 12px; }
+
+.img-slider { border:2px solid #9bc8b1; border-radius:14px; padding:14px; background:#f7fbf8; margin-bottom:20px; }
+.img-slide img { display:block; width:100%; max-height:280px; object-fit:contain; border-radius:10px; background:#eaf2ec; }
+.img-slider-controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+
+/* Pencerenin 2x2 dort bolume ayrilmasi (ALMS #25) */
+.quadrant-grid {
+  display:grid;
+  grid-template-columns:repeat(2, minmax(0, 1fr));
+  grid-template-rows:repeat(2, minmax(140px, auto));
+  gap:12px;
+  margin:16px 0 20px;
+}
+.quadrant-box {
+  padding:16px;
+  border-radius:12px;
+  border:2px solid #2eb872;
+  background:rgba(244,249,245,.9);
+}
+.quadrant-box h3 { margin:0 0 6px; font-size:16px; color:#155e56; }
+.quadrant-box p { margin:0; font-size:14px; }
+
+.map-wrap { margin:16px 0; overflow-x:auto; }
+.map-wrap img { border:2px solid #155e56; border-radius:12px; width:704px; max-width:none; height:520px; display:block; }
+.lab-iframe { width:100%; height:220px; border:2px solid #78c99a; border-radius:12px; background:#f4f8f4; }
+.code-spec {
+  background:#102923; color:#d7f5e5; padding:12px 14px; border-radius:10px;
+  overflow-x:auto; font-size:13px; line-height:1.5; white-space:pre;
+}
+.lab-preview-box { margin:10px 0; }
+.lab-preview-box img { max-width:260px; max-height:160px; object-fit:contain; border:2px solid #78c99a; border-radius:10px; background:#eef5ef; }
+
+@media(max-width:960px){
+  .gallery-layout { flex-direction:column; }
+  .lab-side-panel { flex:1 1 auto; width:100%; }
+}
+@media(max-width:700px){
+  .cell-images { grid-template-columns:1fr; }
+  .cell-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .welcome-auth-actions { grid-template-columns:1fr; max-width:280px; margin-left:auto; margin-right:auto; }
+  .welcome-auth-card { padding:20px 18px; border-radius:16px; }
+  .welcome-field-row { grid-template-columns:1fr; }
+  .auth-form .field-row { grid-template-columns:1fr; }
+  .quadrant-grid { grid-template-columns:1fr; }
+}

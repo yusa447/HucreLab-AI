@@ -1,0 +1,59 @@
+# Yerel servis, ortam ve gizli yapılandırma dosyaları
+.local/
+.vscode/
+.env
+.env.*
+!.env.example
+!.env.test.example
+config/services.config.json
+
+# Bağımlılıklar ve Python sanal ortamları
+node_modules/
+.venv*/
+venv/
+__pycache__/
+*.pyc
+
+# Loglar, PID ve geçici test çıktıları
+*.log
+*.pid
+test-results/
+playwright-report/
+coverage/
+
+# Büyük model ağırlıkları, bilimsel ham veriler ve kullanıcı yüklemeleri
+cpdino-vitb
+*.pth
+*.pt
+*.safetensors
+*.ckpt
+*.onnx
+*.npy
+*.npz
+*.part
+ai_service/checkpoints/
+data/raw/
+data/processed/
+experiments/results/
+experiments/*/results/
+backend/uploads/
+uploads/
+
+# Veritabanı dökümleri ve özel anahtar/sertifika dosyaları (anonim demo SQL hariç)
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+credentials.json
+*client_secret*.json
+*oauth*.json
+database/*export*.sql
+!database/export-demo.sql
+database/backups/
+
+# İşletim sistemi ve arşiv artıkları
+Thumbs.db
+.DS_Store
+*.zip
