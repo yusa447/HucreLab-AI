@@ -1,4 +1,4 @@
-param([switch]$NoBrowser)
+﻿param([switch]$NoBrowser)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $localDir = Join-Path $root '.local'
@@ -53,7 +53,7 @@ function Test-HttpJson([string]$Url, [int]$TimeoutSec = 3) {
 function Test-FrontendReady([int]$Port) {
   try {
     $resp = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/index.html" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-    return ($resp.StatusCode -eq 200 -and $resp.Content -match 'Hasta Sesi')
+    return ($resp.StatusCode -eq 200 -and $resp.Content -match 'HücreLab AI|Hasta Sesi')
   } catch { return $false }
 }
 
@@ -90,7 +90,7 @@ if (Test-Path $pidsPath) {
 }
 function Save-Pids { ($pids | ConvertTo-Json) | Set-Content -Path $pidsPath -Encoding UTF8 }
 
-Write-Host "=== Hasta Sesi Servis Baslatma ==="
+Write-Host "=== HücreLab AI Servis Baslatma ==="
 
 # 1. PostgreSQL (tasinabilir pg_ctl veya sistem PostgreSQL servisi)
 $pgCtl = Join-Path $pgBinDir 'pg_ctl.exe'
@@ -222,5 +222,5 @@ if (Test-FrontendReady $frontendPort) {
 
 $appUrl = "http://127.0.0.1:$frontendPort/index.html"
 Write-Host ""
-Write-Host "Tum Hasta Sesi servisleri hazir: $appUrl"
+Write-Host "Tum HücreLab AI servisleri hazir: $appUrl"
 if (!$NoBrowser) { Start-Process $appUrl }

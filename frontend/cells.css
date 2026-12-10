@@ -183,7 +183,8 @@
   font-weight:600;
   color:#d8efe2;
 }
-.welcome-field input {
+.welcome-field input,
+.welcome-field select {
   width:100%;
   padding:10px 12px;
   border-radius:10px;
@@ -194,8 +195,13 @@
   font-size:14px;
   transition:border-color .18s ease, box-shadow .18s ease;
 }
+.welcome-field select option {
+  background:#07221c;
+  color:#f7f6f1;
+}
 .welcome-field input::placeholder { color:rgba(205, 228, 216, 0.5); }
-.welcome-field input:focus {
+.welcome-field input:focus,
+.welcome-field select:focus {
   outline:none;
   border-color:#78c99a;
   box-shadow:0 0 0 3px rgba(120, 201, 154, 0.22);

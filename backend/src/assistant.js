@@ -5,6 +5,7 @@ import {
   getSuggestionsForRoute,
 } from './assistant-faq.js';
 import { askGemini, hasGeminiKey } from './gemini-service.js';
+import { requireAuth } from './auth.js';
 
 const MAX_QUESTION_LENGTH = 300;
 const MAX_HISTORY_MESSAGES = 10;
@@ -13,8 +14,7 @@ const MAX_CONVERSATIONS = 500;
 const CONVERSATION_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 
 const ALLOWED_ROUTES = new Set([
-  'home', 'cells', 'history', 'model', 'gallery', 'account', 'admin-login', 'admin',
-  'evaluate', 'hospitals', 'compare', 'issue-new', 'issue-track', 'login', 'register',
+  'home', 'cells', 'history', 'datasets', 'account', 'admin-login', 'admin', 'login', 'register',
 ]);
 
 const MINUTE_MS = 60_000;
@@ -87,11 +87,19 @@ export function createConversationStore({
     clear(key) {
       if (!key) return;
       epochs.set(key, ++globalEpoch);
+      if (epochs.size > maxSessions * 2) {
+        const oldestKey = epochs.keys().next().value;
+        if (oldestKey !== undefined) epochs.delete(oldestKey);
+      }
       store.delete(key);
     },
     clearByPrefix(prefix) {
       if (!prefix) return;
       epochs.set(prefix, ++globalEpoch);
+      if (epochs.size > maxSessions * 2) {
+        const oldestKey = epochs.keys().next().value;
+        if (oldestKey !== undefined) epochs.delete(oldestKey);
+      }
       for (const key of store.keys()) {
         if (key.startsWith(prefix)) store.delete(key);
       }
@@ -107,13 +115,20 @@ export function clearAssistantConversationForUser(userId) {
 }
 
 export function createRateLimiter({
-  perMinute = Number(process.env.ASSISTANT_RPM_LIMIT ?? 10),
-  perDay = Number(process.env.ASSISTANT_DAILY_LIMIT ?? 60),
+  perMinute = Number(process.env.ASSISTANT_PER_MINUTE ?? process.env.ASSISTANT_RPM_LIMIT ?? 10),
+  perDay = Number(process.env.ASSISTANT_PER_DAY ?? process.env.ASSISTANT_DAILY_LIMIT ?? 60),
+  globalPerMinute = Number(process.env.ASSISTANT_GLOBAL_PER_MINUTE ?? 0),
+  globalPerDay = Number(process.env.ASSISTANT_GLOBAL_PER_DAY ?? 0),
 } = {}) {
   const rpmLimit = Number.isInteger(perMinute) && perMinute > 0 ? perMinute : 10;
   const dailyLimit = Number.isInteger(perDay) && perDay > 0 ? perDay : 60;
-  const perIpMinute = new Map();
-  const dailyHits = [];
+  const globalRpmLimit = Number.isInteger(globalPerMinute) && globalPerMinute > 0 ? globalPerMinute : null;
+  const globalDailyLimit = Number.isInteger(globalPerDay) && globalPerDay > 0 ? globalPerDay : null;
+
+  const perUserMinute = new Map();
+  const perUserDay = new Map();
+  const globalMinuteHits = [];
+  const globalDailyHits = [];
 
   function prune(list, cutoff) {
     while (list.length && list[0] <= cutoff) list.shift();
@@ -122,26 +137,53 @@ export function createRateLimiter({
   return {
     rpmLimit,
     dailyLimit,
+    globalRpmLimit,
+    globalDailyLimit,
     check(clientKey, now = Date.now()) {
-      prune(dailyHits, now - DAY_MS);
-      const bucket = perIpMinute.get(clientKey) || [];
-      prune(bucket, now - MINUTE_MS);
+      prune(globalMinuteHits, now - MINUTE_MS);
+      prune(globalDailyHits, now - DAY_MS);
 
-      if (bucket.length >= rpmLimit || dailyHits.length >= dailyLimit) {
-        if (bucket.length) perIpMinute.set(clientKey, bucket);
-        else perIpMinute.delete(clientKey);
-        return { allowed: false, reason: 'rate_limited' };
+      const minuteBucket = perUserMinute.get(clientKey) || [];
+      prune(minuteBucket, now - MINUTE_MS);
+      const dayBucket = perUserDay.get(clientKey) || [];
+      prune(dayBucket, now - DAY_MS);
+
+      const userMinuteExceeded = minuteBucket.length >= rpmLimit;
+      const userDayExceeded = dayBucket.length >= dailyLimit;
+      const globalMinuteExceeded = globalRpmLimit !== null && globalMinuteHits.length >= globalRpmLimit;
+      const globalDayExceeded = globalDailyLimit !== null && globalDailyHits.length >= globalDailyLimit;
+      // Geriye uyumluluk: globalDailyLimit tanımlı değilse günlük toplam da dailyLimit ile korunur.
+      const fallbackGlobalDayExceeded = globalDailyLimit === null && globalDailyHits.length >= dailyLimit;
+
+      if (userMinuteExceeded || userDayExceeded || globalMinuteExceeded || globalDayExceeded || fallbackGlobalDayExceeded) {
+        if (minuteBucket.length) perUserMinute.set(clientKey, minuteBucket);
+        else perUserMinute.delete(clientKey);
+        if (dayBucket.length) perUserDay.set(clientKey, dayBucket);
+        else perUserDay.delete(clientKey);
+        return {
+          allowed: false,
+          reason: (globalMinuteExceeded || globalDayExceeded) ? 'global_rate_limited' : 'rate_limited',
+        };
       }
 
-      bucket.push(now);
-      perIpMinute.set(clientKey, bucket);
-      dailyHits.push(now);
+      minuteBucket.push(now);
+      perUserMinute.set(clientKey, minuteBucket);
+      dayBucket.push(now);
+      perUserDay.set(clientKey, dayBucket);
+      globalMinuteHits.push(now);
+      globalDailyHits.push(now);
 
       // Bellek büyümesini önlemek için eski boş anahtarları temizle
-      if (perIpMinute.size > 500) {
-        for (const [key, timestamps] of perIpMinute.entries()) {
+      if (perUserMinute.size > 500) {
+        for (const [key, timestamps] of perUserMinute.entries()) {
           prune(timestamps, now - MINUTE_MS);
-          if (!timestamps.length) perIpMinute.delete(key);
+          if (!timestamps.length) perUserMinute.delete(key);
+        }
+      }
+      if (perUserDay.size > 500) {
+        for (const [key, timestamps] of perUserDay.entries()) {
+          prune(timestamps, now - DAY_MS);
+          if (!timestamps.length) perUserDay.delete(key);
         }
       }
       return { allowed: true };
@@ -168,30 +210,27 @@ export function createAssistantRoutes({
 } = {}) {
   const router = express.Router();
 
-  router.get('/status', (_req, res) => {
+  // V2: Misafir erişimi kaldırıldı; Nabız API uçları yalnızca oturum açmış kullanıcılar içindir.
+  router.get('/status', requireAuth, (_req, res) => {
     res.json({
       data: {
         mode: hasGeminiKey() ? 'gemini-with-faq-fallback' : 'faq-only',
         rateLimit: {
           perMinute: rateLimiter.rpmLimit,
           perDay: rateLimiter.dailyLimit,
+          ...(rateLimiter.globalRpmLimit ? { globalPerMinute: rateLimiter.globalRpmLimit } : {}),
+          ...(rateLimiter.globalDailyLimit ? { globalPerDay: rateLimiter.globalDailyLimit } : {}),
         },
       },
     });
   });
 
-  router.post('/reset', (req, res) => {
-    if (req.user?.id) {
-      conversationStore.clearByPrefix(`user:${req.user.id}:`);
-    }
-    const rawConvId = typeof req.body?.conversationId === 'string' ? req.body.conversationId.trim() : '';
-    if (CONVERSATION_ID_RE.test(rawConvId)) {
-      conversationStore.clear(`anon:${rawConvId}`);
-    }
+  router.post('/reset', requireAuth, (req, res) => {
+    conversationStore.clearByPrefix(`user:${req.user.id}:`);
     return res.json({ data: { ok: true } });
   });
 
-  router.post('/ask', async (req, res) => {
+  router.post('/ask', requireAuth, async (req, res) => {
     const rawQuestion = req.body?.question;
     if (typeof rawQuestion !== 'string' || !rawQuestion.trim()) {
       return res.status(400).json({ error: 'Lütfen bir soru yazın.' });

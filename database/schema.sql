@@ -1,74 +1,111 @@
--- İlk şema. Sonraki yapısal değişiklikler sürümlü migration olarak eklenmelidir.
-CREATE TABLE IF NOT EXISTS hospitals (
-  id integer PRIMARY KEY,
-  name text NOT NULL CHECK (btrim(name) <> '')
-);
-CREATE TABLE IF NOT EXISTS branches (
-  id integer PRIMARY KEY,
-  name text NOT NULL CHECK (btrim(name) <> '')
-);
-CREATE TABLE IF NOT EXISTS hospital_branches (
-  hospital_id integer NOT NULL REFERENCES hospitals(id),
-  branch_id integer NOT NULL REFERENCES branches(id),
-  PRIMARY KEY (hospital_id, branch_id)
-);
-CREATE TABLE IF NOT EXISTS doctors (
-  id integer PRIMARY KEY,
-  hospital_id integer NOT NULL,
-  branch_id integer NOT NULL,
-  name text NOT NULL CHECK (btrim(name) <> ''),
-  FOREIGN KEY (hospital_id, branch_id) REFERENCES hospital_branches(hospital_id, branch_id)
-);
--- Hastane/branş ziyaret üzerinde tekrarlanmaz; doktor bağlantısından alınır.
--- NULL açıkça uygulanamayan yanıtı temsil eder. Gerçek 0 dakika korunur.
-CREATE TABLE IF NOT EXISTS visits (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  seed_key text UNIQUE,
-  doctor_id integer NOT NULL REFERENCES doctors(id),
-  visit_date date NOT NULL CHECK (visit_date <= (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Istanbul')::date),
-  d1 smallint CHECK (d1 BETWEEN 1 AND 5),
-  d2 smallint CHECK (d2 BETWEEN 1 AND 5),
-  d3 smallint CHECK (d3 BETWEEN 1 AND 5),
-  waiting_minutes integer CHECK (waiting_minutes >= 0),
-  wayfinding smallint CHECK (wayfinding BETWEEN 1 AND 5),
-  cleanliness smallint CHECK (cleanliness BETWEEN 1 AND 5),
-  queue_visible boolean,
-  created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-CREATE TABLE IF NOT EXISTS reports (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  seed_key text UNIQUE,
-  tracking_number text NOT NULL UNIQUE DEFAULT ('HS-' || upper(replace(gen_random_uuid()::text, '-', ''))),
-  hospital_id integer NOT NULL,
-  branch_id integer NOT NULL,
-  category text NOT NULL CHECK (category IN ('bekleme', 'yonlendirme', 'temizlik', 'erisilebilirlik', 'diger')),
-  title text NOT NULL CHECK (btrim(title) <> ''),
-  description text NOT NULL CHECK (btrim(description) <> ''),
-  status text NOT NULL DEFAULT 'alindi' CHECK (status IN ('alindi', 'inceleniyor', 'cozuldu')),
-  created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  FOREIGN KEY (hospital_id, branch_id) REFERENCES hospital_branches(hospital_id, branch_id)
-);
-CREATE TABLE IF NOT EXISTS report_events (
-  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  report_id uuid NOT NULL REFERENCES reports(id),
-  status text NOT NULL CHECK (status IN ('alindi', 'inceleniyor', 'cozuldu')),
-  explanation text NOT NULL CHECK (btrim(explanation) <> ''),
-  created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE (report_id, status)
-);
-CREATE INDEX IF NOT EXISTS visits_doctor_date_idx ON visits(doctor_id, visit_date);
-CREATE INDEX IF NOT EXISTS reports_hospital_idx ON reports(hospital_id, created_at);
-CREATE INDEX IF NOT EXISTS report_events_timeline_idx ON report_events(report_id, created_at);
+-- HücreLab AI V2.0 — Türkçe ASCII PostgreSQL Şeması (hucrelab_ai)
+-- Yalnızca aktif hücre analizi, üyelik, oturum, OAuth ve araştırma laboratuvarı tablolarını içerir.
+-- Eski V1 hastane tabloları V2 şeması dışındadır.
+-- Idempotent: tekrar çalıştırıldığında mevcut tablolar ve kayıtlar korunur.
 
--- V1.0: Anonymous local research runs; no raw images or patient data stored.
-CREATE TABLE IF NOT EXISTS cell_analyses (
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+-- 1. Kullanıcılar (kullanici_turu ile sistem_yetkisi kesin olarak ayrıdır)
+-- Not: telefon, adres ve dogum_tarihi alanları V2 kullanicilar şemasından çıkarılmıştır.
+CREATE TABLE IF NOT EXISTS kullanicilar (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kullanici_adi text CHECK (kullanici_adi IS NULL OR (btrim(kullanici_adi) <> '' AND char_length(kullanici_adi) BETWEEN 3 AND 40)),
+  eposta text CHECK (eposta IS NULL OR btrim(eposta) <> ''),
+  eski_kullanici_adi text UNIQUE CHECK (eski_kullanici_adi IS NULL OR btrim(eski_kullanici_adi) <> ''),
+  eposta_gecis_gerekli boolean NOT NULL DEFAULT false,
+  parola_ozeti text,
+  kullanici_turu text NOT NULL DEFAULT 'bagimsiz_kullanici'
+    CHECK (kullanici_turu IN ('ogrenci', 'akademisyen', 'arastirmaci', 'laboratuvar_calisani', 'bagimsiz_kullanici')),
+  kullanici_turu_tamamlandi boolean NOT NULL DEFAULT true,
+  sistem_yetkisi text NOT NULL DEFAULT 'kullanici'
+    CHECK (sistem_yetkisi IN ('kullanici', 'yonetici')),
+  ad_soyad text NOT NULL DEFAULT '',
+  profil_gorsel_url text NOT NULL DEFAULT 'assets/nabiz/nabiz-fallback.png',
+  profil_fotografi_veri bytea,
+  profil_fotografi_mime text CHECK (profil_fotografi_mime IS NULL OR profil_fotografi_mime IN ('image/webp', 'image/png', 'image/jpeg')),
+  profil_fotografi_guncelleme timestamptz,
+  aktif boolean NOT NULL DEFAULT true,
+  olusturulma_tarihi timestamptz NOT NULL DEFAULT now(),
+  CHECK (kullanici_adi IS NOT NULL OR eposta IS NOT NULL OR eposta_gecis_gerekli = true)
+);
+
+ALTER TABLE kullanicilar
+  ADD COLUMN IF NOT EXISTS kullanici_adi text CHECK (kullanici_adi IS NULL OR (btrim(kullanici_adi) <> '' AND char_length(kullanici_adi) BETWEEN 3 AND 40));
+
+CREATE UNIQUE INDEX IF NOT EXISTS kullanicilar_kullanici_adi_unique_idx
+  ON kullanicilar (lower(kullanici_adi))
+  WHERE kullanici_adi IS NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS kullanicilar_eposta_unique_idx
+  ON kullanicilar (lower(eposta))
+  WHERE eposta IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS kullanicilar_yetki_idx
+  ON kullanicilar (sistem_yetkisi, olusturulma_tarihi DESC);
+
+-- 2. Sunucu taraflı kullanıcı oturumları (SHA-256 token özeti)
+CREATE TABLE IF NOT EXISTS kullanici_oturumlari (
+  oturum_ozeti text PRIMARY KEY,
+  kullanici_id uuid NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+  son_gecerlilik_tarihi timestamptz NOT NULL,
+  olusturulma_tarihi timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS kullanici_oturumlari_kullanici_idx
+  ON kullanici_oturumlari (kullanici_id);
+
+CREATE INDEX IF NOT EXISTS kullanici_oturumlari_son_gecerlilik_idx
+  ON kullanici_oturumlari (son_gecerlilik_tarihi);
+
+-- 3. Harici OAuth bağlı hesapları (Google OAuth 2.0 PKCE)
+CREATE TABLE IF NOT EXISTS bagli_hesaplar (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  model text NOT NULL,
-  device text NOT NULL,
-  cell_count integer NOT NULL CHECK (cell_count >= 0),
-  width integer NOT NULL CHECK (width > 0),
-  height integer NOT NULL CHECK (height > 0),
-  inference_seconds double precision NOT NULL CHECK (inference_seconds >= 0),
-  foreground_percent double precision NOT NULL CHECK (foreground_percent BETWEEN 0 AND 100)
+  saglayici text NOT NULL CHECK (saglayici IN ('google')),
+  saglayici_kullanici_id text NOT NULL,
+  kullanici_id uuid NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
+  eposta text,
+  olusturulma_tarihi timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (saglayici, saglayici_kullanici_id),
+  UNIQUE (kullanici_id, saglayici)
+);
+
+CREATE INDEX IF NOT EXISTS bagli_hesaplar_kullanici_idx
+  ON bagli_hesaplar (kullanici_id);
+
+-- 4. Hücre analiz kayıtları (yalnızca sayısal özetler + isteğe bağlı analiz adı/notu; ham görüntü saklanmaz)
+CREATE TABLE IF NOT EXISTS hucre_analizleri (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  kullanici_id uuid REFERENCES kullanicilar(id) ON DELETE SET NULL,
+  olusturulma_tarihi timestamptz NOT NULL DEFAULT now(),
+  model_adi text NOT NULL CHECK (btrim(model_adi) <> ''),
+  cihaz text NOT NULL CHECK (btrim(cihaz) <> ''),
+  hucre_sayisi integer NOT NULL CHECK (hucre_sayisi >= 0),
+  genislik integer NOT NULL CHECK (genislik > 0),
+  yukseklik integer NOT NULL CHECK (yukseklik > 0),
+  cikarim_suresi_sn double precision NOT NULL CHECK (cikarim_suresi_sn >= 0),
+  on_plan_yuzdesi double precision NOT NULL CHECK (on_plan_yuzdesi BETWEEN 0 AND 100),
+  ortalama_hucre_alani_px double precision CHECK (ortalama_hucre_alani_px >= 0),
+  analiz_adi text NOT NULL DEFAULT '' CHECK (char_length(analiz_adi) <= 120),
+  arastirmaci_notlari text NOT NULL DEFAULT '' CHECK (char_length(arastirmaci_notlari) <= 1000),
+  veri_seti_kodu text NOT NULL DEFAULT '' CHECK (char_length(veri_seti_kodu) <= 40),
+  ornek_kimligi text NOT NULL DEFAULT '' CHECK (char_length(ornek_kimligi) <= 120)
+);
+
+CREATE INDEX IF NOT EXISTS hucre_analizleri_kullanici_idx
+  ON hucre_analizleri (kullanici_id, id DESC);
+
+CREATE INDEX IF NOT EXISTS hucre_analizleri_tarih_idx
+  ON hucre_analizleri (olusturulma_tarihi DESC);
+
+-- 5. Kurmaca araştırma laboratuvarları (ALMS çoklu veri tipleri: metin, sayı, tarih, resim, adres, telefon — korunur)
+CREATE TABLE IF NOT EXISTS arastirma_laboratuvarlari (
+  id integer PRIMARY KEY,
+  ad text NOT NULL CHECK (btrim(ad) <> ''),
+  ornek_sayisi integer NOT NULL DEFAULT 0 CHECK (ornek_sayisi >= 0),
+  kurulus_tarihi date NOT NULL,
+  gorsel_url text NOT NULL CHECK (btrim(gorsel_url) <> ''),
+  adres text NOT NULL CHECK (btrim(adres) <> ''),
+  telefon text NOT NULL CHECK (btrim(telefon) <> ''),
+  aciklama text NOT NULL DEFAULT '',
+  aktif boolean NOT NULL DEFAULT true
 );

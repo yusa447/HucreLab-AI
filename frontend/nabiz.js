@@ -7,8 +7,12 @@ import {
 } from './nabiz-faq.js';
 
 const MODEL_URL = './assets/nabiz/nabiz.glb';
-const ASSISTANT_API = 'http://127.0.0.1:3000/api/assistant/ask';
-const ASSISTANT_RESET_API = 'http://127.0.0.1:3000/api/assistant/reset';
+const IS_LOCAL_SPLIT_DEV =
+  (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
+  window.location.port === '5500';
+const API_BASE = IS_LOCAL_SPLIT_DEV ? 'http://127.0.0.1:3000/api' : `${window.location.origin}/api`;
+const ASSISTANT_API = `${API_BASE}/assistant/ask`;
+const ASSISTANT_RESET_API = `${API_BASE}/assistant/reset`;
 const CHAT_RECT_STORAGE_KEY = 'hasta_sesi_nabiz_chat_rect_v1';
 const POS_STORAGE_KEY = 'hasta_sesi_nabiz_pos_v1';
 const WALK_DURATION_MS = 760;
@@ -29,24 +33,18 @@ const CHAT_DEFAULT_H = 520;
 const CHAT_MARGIN = 12;
 
 export const WELCOME_MESSAGE =
-  'Merhaba! Ben Nabız, Hasta Sesi’nin küçük rehberiyim. Burada mikroskop görüntülerini analiz edebilir, hücre sayısını ve model performansını inceleyebilirsin. Hadi birlikte keşfedelim!';
+  'Merhaba! Ben Nabız, HücreLab AI’nın küçük dijital asistanıyım. E-posta veya Google hesabınla giriş yaparak mikroskop görüntülerini analiz edebilir, hücreleri sayabilir ve araştırmalarını yapay zekâ ile destekleyebilirsin!';
 
 export const PAGE_GUIDES = {
-  cells: 'Örnek görüntüyü seç veya anonim mikroskop görüntüsü yükle. Analiz Et düğmesi modeli çalıştırır ve hücre maskelerini gösterir.',
-  history: 'Son 30 analiz kaydını burada inceleyebilirsin. Oturum açtıysan kendi kayıtlarını görürsün; görüntüler saklanmaz.',
-  model: 'Bu sayfa CellposeDINO modelimizin CPU ve RTX 3050 ilk test sonuçlarını ve baseline manifest bilgilerini gösterir.',
-  gallery: 'Bu ekranda kayan görselleri, 2×2 analiz akışını, etkileşimli haritayı, hızlı rehberi ve PostgreSQL’den çekilen laboratuvar formunu inceleyebilirsin.',
-  account: 'Hesabım ekranında profil bilgilerini (ad, telefon, adres, doğum tarihi, görsel) güncelleyebilir veya güvenli çıkış yapabilirsin.',
-  'admin-login': 'Bu ekran yalnızca yönetici (admin) rolüne sahip yerel demo hesabı içindir.',
-  admin: 'Admin Paneli üzerinden kayıtlı kullanıcıları, gerçek analizleri, model istatistiklerini ve servis durumlarını izleyebilirsin.',
-  home: 'Burada Hasta Sesi’nin özelliklerini keşfedebilirsin. İhtiyacın olan işlemi kartlardan ya da sol menüden açabilirsin.',
-  evaluate: 'Hastaneni, branşını, doktorunu ve ziyaret tarihini seç. Yedi kısa soruyu yanıtlayarak deneyimini paylaş ve sonuçları gör.',
-  hospitals: 'Bu ekran henüz hazırlık aşamasında. Tamamlandığında hastaneleri adına göre arayabilir, doktorlarını, adresini ve konumunu inceleyebilirsin.',
-  compare: 'Bu ekran henüz hazırlık aşamasında. Tamamlandığında aynı branşta iki hastaneyi bekleme süresi, temizlik ve iletişim ölçütleriyle karşılaştırabilirsin.',
-  'issue-new': 'Bu ekran henüz hazırlık aşamasında. Tamamlandığında yaşadığın sorunu uygun bir başlıkla bildirip takip numarası alabileceksin.',
-  'issue-track': 'Bu ekran henüz hazırlık aşamasında. Tamamlandığında takip numaranla bildiriminin durumunu ve kurum yanıtını inceleyebileceksin.',
-  login: 'E-posta veya kullanıcı adınla giriş yaparak hücre analiz laboratuvarına geçebilirsin.',
-  register: 'Yeni hesap oluşturarak kendi analiz geçmişini ve profil bilgilerini güvenle saklayabilirsin.',
+  cells: 'Örnek görüntüyü seç, veri setinden çağır veya anonim mikroskop görüntüsü yükle. Analiz Et düğmesi CellposeDINO modelini çalıştırır ve hücre maskelerini gösterir.',
+  history: 'Kişisel analiz geçmişini burada arayabilir, filtreleyebilir, iki analizi karşılaştırabilir ve CSV/XLSX olarak indirebilirsin; görüntüler saklanmaz.',
+  datasets: 'Bu sayfada CC0 lisanslı BBBC009v1 ve BBBC039v1 veri setlerini, kayan görselleri, Model Performans Özetini ve açılır Teknik Test Sonuçlarını inceleyebilirsin.',
+  account: 'Hesabım ekranında profil fotoğrafını, ad soyadını, kullanıcı türünü ve kişisel analiz istatistiklerini yönetebilir veya güvenli çıkış yapabilirsin.',
+  'admin-login': 'Bu ekran yalnızca yönetici sistem yetkisine sahip hesaplar içindir.',
+  admin: 'Admin Paneli üzerinden kayıtlı kullanıcıları, gerçek analizleri, model istatistiklerini, servis durumlarını ve kurmaca laboratuvar kayıtlarını izleyebilirsin.',
+  home: 'Burada HücreLab AI’nın özelliklerini keşfedebilirsin. İhtiyacın olan işlemi kartlardan ya da sol menüden açabilirsin.',
+  login: 'Kayıtlı kullanıcı adın veya e-posta adresinle giriş yaparak HücreLab AI analiz laboratuvarına geçebilirsin.',
+  register: 'Kullanıcı adın, e-posta adresin, kullanıcı türün ve parolanla yeni hesap oluşturarak kendi analiz geçmişini güvenle saklayabilirsin.',
 };
 
 const SOURCE_LABELS = {

@@ -1,67 +1,19 @@
 export const DEFAULT_PATH = '/ana-sayfa';
 
 export const ROUTES = {
-  '/hucre-analizi': { key: 'cells', path: '/hucre-analizi', hash: '#/hucre-analizi', viewId: 'view-cells', title: 'Hücre Analizi | Hasta Sesi', navId: 'nav-cells', protected: false },
-  '/analiz-gecmisi': { key: 'history', path: '/analiz-gecmisi', hash: '#/analiz-gecmisi', viewId: 'view-history', title: 'Analiz Geçmişi | Hasta Sesi', navId: 'nav-history', protected: false },
-  '/model-performansi': { key: 'model', path: '/model-performansi', hash: '#/model-performansi', viewId: 'view-model', title: 'Model Performansı | Hasta Sesi', navId: 'nav-model', protected: false },
-  '/hucre-galerisi': { key: 'gallery', path: '/hucre-galerisi', hash: '#/hucre-galerisi', viewId: 'view-gallery', title: 'Hücre Galerisi & Laboratuvar | Hasta Sesi', navId: 'nav-gallery', protected: false },
-  '/hesabim': { key: 'account', path: '/hesabim', hash: '#/hesabim', viewId: 'view-account', title: 'Hesabım | Hasta Sesi', navId: 'nav-account', protected: true },
-  '/admin-giris': { key: 'admin-login', path: '/admin-giris', hash: '#/admin-giris', viewId: 'view-admin-login', title: 'Admin Girişi | Hasta Sesi', navId: 'auth-login-link', protected: false },
-  '/admin': { key: 'admin', path: '/admin', hash: '#/admin', viewId: 'view-admin', title: 'Admin Paneli | Hasta Sesi', navId: 'nav-admin', protected: true, adminOnly: true },
+  '/hucre-analizi': { key: 'cells', path: '/hucre-analizi', hash: '#/hucre-analizi', viewId: 'view-cells', title: 'Hücre Analizi | HücreLab AI', navId: 'nav-cells', protected: true },
+  '/analiz-gecmisi': { key: 'history', path: '/analiz-gecmisi', hash: '#/analiz-gecmisi', viewId: 'view-history', title: 'Analiz Geçmişi | HücreLab AI', navId: 'nav-history', protected: true },
+  '/veri-setleri': { key: 'datasets', path: '/veri-setleri', hash: '#/veri-setleri', viewId: 'view-datasets', title: 'Veri Setleri ve Performans | HücreLab AI', navId: 'nav-datasets', protected: true },
+  '/hesabim': { key: 'account', path: '/hesabim', hash: '#/hesabim', viewId: 'view-account', title: 'Hesabım | HücreLab AI', navId: 'nav-account', protected: true },
+  '/admin-giris': { key: 'admin-login', path: '/admin-giris', hash: '#/admin-giris', viewId: 'view-admin-login', title: 'Admin Girişi | HücreLab AI', navId: 'auth-login-link', protected: false },
+  '/admin': { key: 'admin', path: '/admin', hash: '#/admin', viewId: 'view-admin', title: 'Admin Paneli | HücreLab AI', navId: 'nav-admin', protected: true, adminOnly: true },
   '/ana-sayfa': {
     key: 'home',
     path: '/ana-sayfa',
     hash: '#/ana-sayfa',
     viewId: 'view-home',
-    title: 'Ana Sayfa | Hasta Sesi',
+    title: 'Ana Sayfa | HücreLab AI',
     navId: 'nav-home',
-    protected: false,
-  },
-  '/hastaneler': {
-    key: 'hospitals',
-    path: '/hastaneler',
-    hash: '#/hastaneler',
-    viewId: 'view-hospitals',
-    title: 'Hastaneler | Hasta Sesi',
-    navId: 'nav-hospitals',
-    protected: true,
-  },
-  '/degerlendir': {
-    key: 'evaluate',
-    path: '/degerlendir',
-    hash: '#/degerlendir',
-    viewId: 'view-evaluate',
-    title: 'Ziyaretini değerlendir | Hasta Sesi',
-    navId: 'nav-evaluate',
-    protected: true,
-  },
-  '/karsilastir': {
-    key: 'compare',
-    path: '/karsilastir',
-    hash: '#/karsilastir',
-    viewId: 'view-compare',
-    title: 'Karşılaştır | Hasta Sesi',
-    navId: 'nav-compare',
-    protected: true,
-  },
-  '/sorun-bildirimi/yeni': {
-    key: 'issue-new',
-    path: '/sorun-bildirimi/yeni',
-    hash: '#/sorun-bildirimi/yeni',
-    viewId: 'view-issue-new',
-    title: 'Yeni Bildirim | Hasta Sesi',
-    navId: 'nav-issue-new',
-    parentMenu: 'issues',
-    protected: true,
-  },
-  '/sorun-bildirimi/takip': {
-    key: 'issue-track',
-    path: '/sorun-bildirimi/takip',
-    hash: '#/sorun-bildirimi/takip',
-    viewId: 'view-issue-track',
-    title: 'Bildirim Takibi | Hasta Sesi',
-    navId: 'nav-issue-track',
-    parentMenu: 'issues',
     protected: true,
   },
   '/giris': {
@@ -69,7 +21,7 @@ export const ROUTES = {
     path: '/giris',
     hash: '#/giris',
     viewId: 'view-login',
-    title: 'Giriş Yap | Hasta Sesi',
+    title: 'Giriş Yap | HücreLab AI',
     navId: 'auth-login-link',
     protected: false,
   },
@@ -78,19 +30,11 @@ export const ROUTES = {
     path: '/hesap-olustur',
     hash: '#/hesap-olustur',
     viewId: 'view-register',
-    title: 'Hesap Oluştur | Hasta Sesi',
+    title: 'Hesap Oluştur | HücreLab AI',
     navId: 'auth-register-link',
     protected: false,
   },
 };
-
-const LEGACY_DISABLED_PATHS = new Set([
-  '/hastaneler',
-  '/degerlendir',
-  '/karsilastir',
-  '/sorun-bildirimi/yeni',
-  '/sorun-bildirimi/takip',
-]);
 
 export function resolveRoute(rawHash) {
   const cleaned = String(rawHash || '').trim();
@@ -98,15 +42,24 @@ export function resolveRoute(rawHash) {
     return { route: ROUTES[DEFAULT_PATH], redirected: true };
   }
   const withoutHash = cleaned.startsWith('#') ? cleaned.slice(1) : cleaned;
-  const normalized = withoutHash.length > 1 ? withoutHash.replace(/\/+$/, '') : withoutHash;
-  if (LEGACY_DISABLED_PATHS.has(normalized)) {
-    return { route: ROUTES[DEFAULT_PATH], redirected: true };
+  const qIdx = withoutHash.indexOf('?');
+  const pathPart = qIdx >= 0 ? withoutHash.slice(0, qIdx) : withoutHash;
+  const queryPart = qIdx >= 0 ? withoutHash.slice(qIdx + 1) : '';
+  const normalized = pathPart.length > 1 ? pathPart.replace(/\/+$/, '') : pathPart;
+  if (normalized === '/model-performansi' || normalized === '/veri-setleri/performans') {
+    return { route: ROUTES['/veri-setleri'], redirected: true, scrollTarget: 'ds-model-performance', query: queryPart };
+  }
+  if (normalized === '/hucre-galerisi') {
+    return { route: ROUTES['/veri-setleri'], redirected: true, scrollTarget: null, query: queryPart };
+  }
+  if (normalized === '/admin/laboratuvarlar') {
+    return { route: ROUTES['/admin'], redirected: true, scrollTarget: 'admin-lab-section', query: queryPart };
   }
   const matched = Object.hasOwn(ROUTES, normalized) ? ROUTES[normalized] : null;
   if (matched) {
-    return { route: matched, redirected: cleaned !== matched.hash };
+    return { route: matched, redirected: !queryPart && cleaned !== matched.hash, scrollTarget: null, query: queryPart };
   }
-  return { route: ROUTES[DEFAULT_PATH], redirected: true };
+  return { route: ROUTES[DEFAULT_PATH], redirected: true, scrollTarget: null, query: '' };
 }
 
 export function initNavigation({ onRouteChange, beforeRouteApply, canAccessRoute } = {}) {
@@ -117,8 +70,6 @@ export function initNavigation({ onRouteChange, beforeRouteApply, canAccessRoute
   const mobileClose = $('sidebar-close-mobile');
   const desktopToggle = $('desktop-menu-toggle');
   const desktopLabel = $('desktop-menu-label');
-  const issuesToggle = $('nav-issues-toggle');
-  const issuesSubmenu = $('nav-issues-submenu');
   const skipLink = document.querySelector('.skip[href="#main"]');
   const views = Array.from(document.querySelectorAll('[data-view]'));
   const navLinks = Array.from(document.querySelectorAll('.nav-item[href], .nav-subitem[href], .account-btn[href]'));
@@ -169,19 +120,14 @@ export function initNavigation({ onRouteChange, beforeRouteApply, canAccessRoute
     syncSidebarAccessibility();
   }
 
-  function setIssuesExpanded(expanded) {
-    const isOpen = Boolean(expanded);
-    issuesToggle.setAttribute('aria-expanded', String(isOpen));
-    issuesSubmenu.hidden = !isOpen;
-  }
-
   function applyRoute(rawHash, { initial = false, focusView = false } = {}) {
-    let { route, redirected } = resolveRoute(rawHash);
+    let { route, redirected, scrollTarget } = resolveRoute(rawHash);
     if (typeof canAccessRoute === 'function') {
       const redirectHash = canAccessRoute(route);
       if (typeof redirectHash === 'string' && redirectHash) {
         const resolved = resolveRoute(redirectHash);
         route = resolved.route;
+        scrollTarget = resolved.scrollTarget || null;
         redirected = true;
       }
     }
@@ -213,23 +159,19 @@ export function initNavigation({ onRouteChange, beforeRouteApply, canAccessRoute
       }
     }
 
-    if (route.parentMenu === 'issues') {
-      setIssuesExpanded(true);
-    }
-
     if (isMobile() && mobileOpen) {
       setMobileMenu(false);
     }
 
     if (typeof onRouteChange === 'function') {
-      onRouteChange(route, { initial });
+      onRouteChange(route, { initial, scrollTarget });
     }
 
     if (focusView) {
       const activeView = $(route.viewId);
-      const heading = activeView?.querySelector('h1[tabindex="-1"]');
+      const heading = scrollTarget ? $(scrollTarget)?.querySelector('h2[tabindex="-1"]') : activeView?.querySelector('h1[tabindex="-1"]');
       if (heading) {
-        heading.focus();
+        heading.focus({ preventScroll: Boolean(scrollTarget) });
       } else {
         $('main')?.focus();
       }
@@ -237,9 +179,13 @@ export function initNavigation({ onRouteChange, beforeRouteApply, canAccessRoute
   }
 
   function navigate(hash) {
-    const { route } = resolveRoute(hash);
+    const { route, scrollTarget } = resolveRoute(hash);
     if (window.location.hash === route.hash) {
-      applyRoute(route.hash, { initial: false, focusView: true });
+      applyRoute(hash, { initial: false, focusView: true });
+      return;
+    }
+    if (scrollTarget) {
+      applyRoute(hash, { initial: false, focusView: true });
       return;
     }
     window.location.hash = route.hash;
@@ -261,15 +207,6 @@ export function initNavigation({ onRouteChange, beforeRouteApply, canAccessRoute
 
   desktopToggle.addEventListener('click', () => {
     setDesktopCollapsed(!desktopCollapsed);
-  });
-
-  issuesToggle.addEventListener('click', () => {
-    if (currentRoute.parentMenu === 'issues') {
-      setIssuesExpanded(true);
-      return;
-    }
-    const expanded = issuesToggle.getAttribute('aria-expanded') === 'true';
-    setIssuesExpanded(!expanded);
   });
 
   if (skipLink) {

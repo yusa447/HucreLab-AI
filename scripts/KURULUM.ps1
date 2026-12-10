@@ -267,6 +267,7 @@ if (!$venvWorking) {
 
 Write-Host ""
 Write-Host "=== Kurulum Ozeti ==="
-Write-Host "- Baslatmak icin : BASLAT.bat (veya .\scripts\START.ps1)"
-Write-Host "- Durdurmak icin : KAPAT.bat (veya .\scripts\STOP.ps1)"
-Write-Host "- Durum kontrolu : .\scripts\STATUS.ps1"
+Write-Host "- Yerel baslatmak icin   : BASLAT_YEREL.bat (veya .\scripts\START.ps1)"
+Write-Host "- Internet modu icin     : BASLAT_INTERNET.bat (veya .\scripts\START_PUBLIC.ps1)"
+Write-Host "- Durdurmak icin         : DURDUR.bat (veya .\scripts\STOP.ps1)"
+Write-Host "- Durum kontrolu         : DURUM.bat (veya .\scripts\STATUS.ps1)"

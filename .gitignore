@@ -5,6 +5,10 @@
 .env.*
 !.env.example
 !.env.test.example
+!.env.public.example
+ngrok.yml
+ngrok*.yml
+client_secret*.json
 config/services.config.json
 
 # Bağımlılıklar ve Python sanal ortamları
@@ -50,6 +54,8 @@ credentials.json
 *client_secret*.json
 *oauth*.json
 database/*export*.sql
+database/*backup*.sql
+database/*dump*.sql
 !database/export-demo.sql
 database/backups/
 
