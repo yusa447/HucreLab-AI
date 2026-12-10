@@ -121,7 +121,7 @@ Bu sonuçlar tek bir örneğe aittir; genel doğruluk veya klinik doğrulama anl
 **Gereksinimler:** Windows 10/11 (64-bit), Git, Node.js 24+, Python 3.11, PostgreSQL 16+ (test edilen 18), model ve Python ortamı için disk alanı. CUDA için NVIDIA GPU ve uyumlu sürücü gerekir; CPU alternatifi vardır.
 
 ```powershell
-git clone --branch develop/v2 https://github.com/yusa447/HucreLab-AI.git
+git clone https://github.com/yusa447/HucreLab-AI.git
 cd HucreLab-AI
 .\KURULUM.bat
 .\BASLAT_YEREL.bat
@@ -216,8 +216,8 @@ Codex CLI final denetiminde raporlanan 5 orta ve 3 düşük bulgu giderilip ilgi
 
 | Sürüm | Dal / etiket | Açıklama |
 | --- | --- | --- |
-| V1.0.0 | `main` / `v1.0.0` | Hasta Sesi temelinden geliştirilen CellposeDINO web baseline |
-| V2.0.0 | `develop/v2` / `v2.0.0` | HücreLab AI; bilimsel veri setleri, üyelik, yönetim, gerçek analiz geçmişi ve public erişim |
+| V1.0.0 | `v1.0.0` | Hasta Sesi temelinden geliştirilen CellposeDINO web baseline |
+| V2.0.0 | `main` (kararlı), `develop/v2` (geliştirme) / `v2.0.0` | HücreLab AI; bilimsel veri setleri, üyelik, yönetim, gerçek analiz geçmişi ve public erişim |
 
 Final uygulama commit'i: `2077afe`. README güncellemesi yalnızca dokümantasyondur. V1 kodu ve sürüm etiketleri korunur. TTA, LoRA, domain adaptation ve quantization gibi model geliştirmeleri gelecekte değerlendirilebilir; mevcut sürümde uygulanmamıştır.
 
