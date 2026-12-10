@@ -7,8 +7,12 @@ import {
 } from './nabiz-faq.js';
 
 const MODEL_URL = './assets/nabiz/nabiz.glb';
-const ASSISTANT_API = 'http://127.0.0.1:3000/api/assistant/ask';
-const ASSISTANT_RESET_API = 'http://127.0.0.1:3000/api/assistant/reset';
+const IS_LOCAL_SPLIT_DEV =
+  (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
+  window.location.port === '5500';
+const API_BASE = IS_LOCAL_SPLIT_DEV ? 'http://127.0.0.1:3000/api' : `${window.location.origin}/api`;
+const ASSISTANT_API = `${API_BASE}/assistant/ask`;
+const ASSISTANT_RESET_API = `${API_BASE}/assistant/reset`;
 const CHAT_RECT_STORAGE_KEY = 'hasta_sesi_nabiz_chat_rect_v1';
 const POS_STORAGE_KEY = 'hasta_sesi_nabiz_pos_v1';
 const WALK_DURATION_MS = 760;

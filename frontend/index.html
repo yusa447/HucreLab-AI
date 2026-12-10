@@ -388,7 +388,7 @@
             <section class="panel cells-card cells-upload-card" aria-labelledby="cells-upload-heading">
               <div class="cells-card-head">
                 <div>
-                  <p class="eyebrow">1. ADIM · GİRDİ GÖRÜNTÜSÜ</p>
+                  <p class="eyebrow">GİRDİ GÖRÜNTÜSÜ</p>
                   <h2 id="cells-upload-heading">Görüntü Yükle</h2>
                 </div>
                 <span class="cells-limit-badge">Maks. 5 MB</span>
@@ -443,7 +443,7 @@
             <section class="panel cells-card cells-meta-card" aria-labelledby="cells-meta-heading">
               <div class="cells-card-head">
                 <div>
-                  <p class="eyebrow">2. ADIM · KAYIT BİLGİLERİ</p>
+                  <p class="eyebrow">KAYIT BİLGİLERİ</p>
                   <h2 id="cells-meta-heading">Analiz Bilgileri</h2>
                 </div>
               </div>
@@ -539,7 +539,7 @@
           <section id="cells-viewer-card" class="panel cells-card cells-viewer-card" aria-labelledby="cells-viewer-heading">
             <div class="cells-card-head">
               <div>
-                <p class="eyebrow">3. ADIM · GÖRSEL İNCELEME</p>
+                <p class="eyebrow">GÖRSEL İNCELEME</p>
                 <h2 id="cells-viewer-heading">Sonuç Görüntüleyicisi</h2>
               </div>
             </div>
@@ -618,7 +618,7 @@
             <section class="panel cells-card cells-metrics-card" aria-labelledby="cells-metrics-heading">
               <div class="cells-card-head">
                 <div>
-                  <p class="eyebrow">4. ADIM · SAYISAL ÖZET</p>
+                  <p class="eyebrow">SAYISAL ÖZET</p>
                   <h2 id="cells-metrics-heading">Analiz Sonuçları</h2>
                 </div>
               </div>
@@ -646,7 +646,7 @@
             <section class="panel cells-card cells-export-card" aria-labelledby="cells-export-heading">
               <div class="cells-card-head">
                 <div>
-                  <p class="eyebrow">5. ADIM · DIŞA AKTARMA</p>
+                  <p class="eyebrow">DIŞA AKTARMA</p>
                   <h2 id="cells-export-heading">Sonuçları İndir</h2>
                 </div>
               </div>
@@ -919,7 +919,7 @@
             <p class="eyebrow">BBBC009V1 BAĞIMSIZ DEĞERLENDİRME · GERÇEK DENEY SONUÇLARI</p>
             <h2 id="model-perf-heading" tabindex="-1">Model Performans Özeti</h2>
           </div>
-          <span class="home-data-tag is-bench">Sabit Deney Kaydı (JSON)</span>
+          <span class="home-data-tag is-bench">Sabit Deney Kaydı</span>
         </div>
         <hr class="heading-rule">
         <p id="ds-perf-condition" class="ds-perf-desc">
@@ -978,7 +978,7 @@
       <section class="panel ds-slider-card" aria-labelledby="ds-slider-heading">
         <div class="ds-perf-head">
           <div>
-            <p class="eyebrow">GERÇEK VERİ SETİ ÖNİZLEMELERİ · BBBC009V1 &amp; BBBC039V1</p>
+            <p class="eyebrow">BBBC009V1 · 5 ORİJİNAL VE 5 GERÇEK SEGMENTASYON SONUCU</p>
             <h2 id="ds-slider-heading">Kayan Mikroskop Görselleri</h2>
           </div>
           <div class="img-slider-controls">
@@ -1291,6 +1291,41 @@
           </article>
         </div>
 
+        <div id="admin-charts-grid" class="admin-charts-grid" aria-label="Kullanıcı dağılım grafikleri">
+          <article class="admin-donut-card">
+            <div class="admin-donut-head">
+              <h3>Kullanıcı Türleri Dağılımı</h3>
+              <span class="home-data-tag is-live">Canlı Veri</span>
+            </div>
+            <div class="admin-donut-row">
+              <div class="admin-donut-svg-wrap">
+                <svg id="admin-chart-types-svg" class="admin-donut-svg" viewBox="0 0 140 140" role="img" aria-label="Kullanıcı türleri halka grafiği"></svg>
+                <div class="admin-donut-center">
+                  <strong id="admin-chart-types-total">0</strong>
+                  <span>Kullanıcı</span>
+                </div>
+              </div>
+              <ul id="admin-chart-types-legend" class="admin-donut-legend"></ul>
+            </div>
+          </article>
+          <article class="admin-donut-card">
+            <div class="admin-donut-head">
+              <h3>Hesap Yetkileri Dağılımı</h3>
+              <span class="home-data-tag is-live">Canlı Veri</span>
+            </div>
+            <div class="admin-donut-row">
+              <div class="admin-donut-svg-wrap">
+                <svg id="admin-chart-roles-svg" class="admin-donut-svg" viewBox="0 0 140 140" role="img" aria-label="Hesap yetkileri halka grafiği"></svg>
+                <div class="admin-donut-center">
+                  <strong id="admin-chart-roles-total">0</strong>
+                  <span>Hesap</span>
+                </div>
+              </div>
+              <ul id="admin-chart-roles-legend" class="admin-donut-legend"></ul>
+            </div>
+          </article>
+        </div>
+
         <h2 class="admin-sub-heading">Model Kullanım İstatistikleri</h2>
         <div class="cell-table-wrap">
           <table class="cell-table">
@@ -1311,7 +1346,7 @@
         </div>
         <div class="cell-table-wrap">
           <table class="cell-table">
-            <thead><tr><th>Kullanıcı Adı</th><th>E-posta</th><th>Kullanıcı Türü</th><th>Sistem Yetkisi</th><th>Kayıt Tarihi</th></tr></thead>
+            <thead><tr><th>Kullanıcı Adı</th><th>E-posta</th><th>Kullanıcı Türü</th><th>Sistem Yetkisi</th><th>Giriş Yöntemi</th><th>Kayıt Tarihi</th></tr></thead>
             <tbody id="admin-users-rows"></tbody>
           </table>
         </div>
@@ -1363,57 +1398,70 @@
         </div>
       </section>
 
-      <!-- SEKME D: LABORATUVAR YÖNETİMİ (PostgreSQL Çoklu Veri Tipi Formu) -->
+      <!-- SEKME D: LABORATUVAR YÖNETİMİ -->
       <section id="admin-panel-labs" class="panel admin-tab-panel" role="tabpanel" aria-labelledby="admin-tab-btn-labs" hidden>
-        <div id="admin-lab-section" class="admin-lab-grid" tabindex="-1">
-          <div class="admin-lab-form-col">
-            <h2 id="lab-form-heading" class="admin-sub-heading" style="margin-top:0;">Araştırma Laboratuvarları (PostgreSQL Çoklu Veri Tipi)</h2>
-            <p class="muted">Kurmaca eğitim laboratuvarlarının <strong>metin, sayı, tarih, resim, adres ve telefon</strong> kayıtlarını doğrudan PostgreSQL (<code>arastirma_laboratuvarlari</code>) üzerinden güncelleyebilirsiniz.</p>
-            <p id="lab-form-status" class="notice" role="status" hidden></p>
-            <form id="lab-info-form" class="auth-form">
-              <div>
-                <label for="lab-select">Kayıtlı Laboratuvar Seçin</label>
-                <select id="lab-select"></select>
-              </div>
-              <div class="lab-preview-box">
+        <div id="admin-lab-section" class="admin-lab-wrap" tabindex="-1">
+          <div class="admin-lab-header-row">
+            <div>
+              <h2 id="lab-form-heading" class="admin-sub-heading" style="margin:0 0 4px;">Araştırma Laboratuvarları</h2>
+              <p class="muted" style="margin:0;">Laboratuvar seçerek kayıt bilgilerini görüntüleyebilir ve güncelleyebilirsiniz.</p>
+            </div>
+          </div>
+
+          <div id="admin-lab-cards" class="admin-lab-cards" role="listbox" aria-label="Kayıtlı araştırma laboratuvarları"></div>
+
+          <div class="admin-lab-grid">
+            <div class="admin-lab-form-col">
+              <p id="lab-form-status" class="notice" role="status" hidden></p>
+              <form id="lab-info-form" class="auth-form admin-lab-form-compact">
+                <div class="field-row">
+                  <div>
+                    <label for="lab-select">Seçili Laboratuvar</label>
+                    <select id="lab-select"></select>
+                  </div>
+                  <div>
+                    <label for="lab-name">Laboratuvar Adı</label>
+                    <input id="lab-name" type="text" required>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div>
+                    <label for="lab-sample-count">Örnek Görüntü Sayısı</label>
+                    <input id="lab-sample-count" type="number" min="0" required>
+                  </div>
+                  <div>
+                    <label for="lab-established-date">Kuruluş Tarihi</label>
+                    <input id="lab-established-date" type="date" required>
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div>
+                    <label for="lab-address">Adres</label>
+                    <input id="lab-address" type="text" required>
+                  </div>
+                  <div>
+                    <label for="lab-phone">Telefon</label>
+                    <input id="lab-phone" type="tel" required>
+                  </div>
+                </div>
+                <div>
+                  <label for="lab-description">Açıklama</label>
+                  <textarea id="lab-description" rows="2"></textarea>
+                </div>
+                <div class="cell-actions">
+                  <button type="submit">Değişiklikleri Kaydet</button>
+                </div>
+              </form>
+            </div>
+            <aside class="lab-side-panel admin-lab-aside" aria-labelledby="side-notes-heading">
+              <div class="lab-preview-box admin-lab-preview">
                 <img id="lab-image-preview" src="assets/cell/example.webp" alt="Laboratuvar görseli">
               </div>
-              <div>
-                <label for="lab-name">Laboratuvar Adı (Metin)</label>
-                <input id="lab-name" type="text" required>
-              </div>
-              <div class="field-row">
-                <div>
-                  <label for="lab-sample-count">Örnek Görüntü Sayısı (Sayı)</label>
-                  <input id="lab-sample-count" type="number" min="0" required>
-                </div>
-                <div>
-                  <label for="lab-established-date">Kuruluş Tarihi (Tarih)</label>
-                  <input id="lab-established-date" type="date" required>
-                </div>
-              </div>
-              <div>
-                <label for="lab-address">Adres (Kurmaca)</label>
-                <input id="lab-address" type="text" required>
-              </div>
-              <div>
-                <label for="lab-phone">Telefon (Kurmaca)</label>
-                <input id="lab-phone" type="tel" required>
-              </div>
-              <div>
-                <label for="lab-description">Açıklama</label>
-                <textarea id="lab-description" rows="2"></textarea>
-              </div>
-              <button type="submit">Laboratuvar Kaydını Güncelle</button>
-            </form>
+              <h3 id="side-notes-heading">Not</h3>
+              <hr class="heading-rule">
+              <p>Bu bölümdeki laboratuvar bilgileri eğitim ve demonstrasyon amacıyla oluşturulmuş örnek kayıtlardır. Gerçek kurum veya hasta bilgisi içermez.</p>
+            </aside>
           </div>
-          <aside class="lab-side-panel admin-lab-aside" aria-labelledby="side-notes-heading">
-            <h3 id="side-notes-heading">Kurmaca Eğitim Kayıtları</h3>
-            <hr class="heading-rule">
-            <p>Bu sekmede yer alan tüm laboratuvar adları, adresler ve telefon numaraları ders ve eğitim demosu için oluşturulmuş <strong>kurmaca kayıtlardır</strong>; gerçek hasta veya kurum verisi içermez.</p>
-            <p>Kayıtlar PostgreSQL <code>arastirma_laboratuvarlari</code> tablosunda saklanır ve yalnızca yönetici yetkisine sahip hesaplar tarafından görüntülenip güncellenebilir.</p>
-            <p>Platformda yüklenen mikroskop görüntüleri kalıcı olarak saklanmaz; veritabanında yalnızca sayısal analiz özetleri, hesap bilgileri ve kurmaca laboratuvar verileri tutulur.</p>
-          </aside>
         </div>
       </section>
     </section>
@@ -1495,7 +1543,8 @@
           <div class="welcome-field-row">
             <div class="welcome-field">
               <label for="reg-username">Kullanıcı Adı</label>
-              <input id="reg-username" type="text" autocomplete="username" required minlength="3" maxlength="40" placeholder="arastirmaci1">
+              <input id="reg-username" type="text" autocomplete="username" required minlength="3" maxlength="40" placeholder="arastirmaci1" aria-describedby="reg-username-hint">
+              <small id="reg-username-hint" class="welcome-field-hint">3–40 karakter; yalnızca küçük İngilizce harf, rakam, nokta, tire ve alt çizgi kullanın (Türkçe karakter kabul edilmez).</small>
             </div>
             <div class="welcome-field">
               <label for="reg-email">E-posta Adresi</label>

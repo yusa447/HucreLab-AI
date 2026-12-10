@@ -37,7 +37,7 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
   const router = express.Router();
 
   router.get('/overview', requireAuth, requireAdmin, async (_req, res) => {
-    const [usersRes, userCountRes, analysesRes, statsRes, modelStatsRes] = await Promise.all([
+    const [usersRes, userCountRes, analysesRes, statsRes, modelStatsRes, userTypeStatsRes, roleStatsRes] = await Promise.all([
       db.query(
         `SELECT id, kullanici_adi, eposta, eski_kullanici_adi, eposta_gecis_gerekli, kullanici_turu,
                 sistem_yetkisi, ad_soyad, aktif, olusturulma_tarihi
@@ -67,6 +67,18 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
          FROM hucre_analizleri
          GROUP BY model_adi, cihaz
          ORDER BY calisma_sayisi DESC`
+      ),
+      db.query(
+        `SELECT kullanici_turu, count(*)::integer AS sayi
+         FROM kullanicilar
+         GROUP BY kullanici_turu
+         ORDER BY sayi DESC, kullanici_turu ASC`
+      ),
+      db.query(
+        `SELECT sistem_yetkisi, count(*)::integer AS sayi
+         FROM kullanicilar
+         GROUP BY sistem_yetkisi
+         ORDER BY sayi DESC, sistem_yetkisi ASC`
       ),
     ]);
 
@@ -114,6 +126,8 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
           avgInferenceSeconds: statsRes.rows[0]?.ortalama_sn ?? null,
         },
         modelStats: modelStatsRes.rows,
+        userTypeStats: userTypeStatsRes.rows,
+        roleStats: roleStatsRes.rows,
         datasets: readDatasetSummary(),
         services: {
           backend: 'ok',
@@ -147,9 +161,12 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
     const offset = (safePage - 1) * pageSize;
 
     const rowsRes = await db.query(
-      `SELECT id, kullanici_adi, eposta, eski_kullanici_adi, kullanici_turu, sistem_yetkisi, ad_soyad, aktif, olusturulma_tarihi
-       FROM kullanicilar ${whereSql}
-       ORDER BY olusturulma_tarihi DESC
+      `SELECT k.id, k.kullanici_adi, k.eposta, k.eski_kullanici_adi, k.kullanici_turu, k.sistem_yetkisi,
+              k.ad_soyad, k.aktif, k.olusturulma_tarihi,
+              (k.parola_ozeti IS NOT NULL) AS has_password,
+              EXISTS (SELECT 1 FROM bagli_hesaplar b WHERE b.kullanici_id = k.id AND b.saglayici = 'google') AS google_bagli
+       FROM kullanicilar k ${whereSql}
+       ORDER BY k.olusturulma_tarihi DESC
        LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, pageSize, offset]
     );

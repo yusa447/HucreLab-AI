@@ -16,6 +16,7 @@ $cfg = [ordered]@{
   backendPort  = 3000
   aiPort       = 8001
   frontendPort = 5500
+  publicPort   = 8080
 }
 if (Test-Path $configPath) {
   $userCfg = Get-Content $configPath -Raw | ConvertFrom-Json
@@ -30,6 +31,7 @@ $pgPort = [int]$cfg.pgPort
 $backendPort = [int]$cfg.backendPort
 $aiPort = [int]$cfg.aiPort
 $frontendPort = [int]$cfg.frontendPort
+$publicPort = [int]$cfg.publicPort
 
 function Get-ListenPid([int]$Port) {
   $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -127,5 +129,34 @@ try {
   }
 }
 $rows += [PSCustomObject]@{ Servis = 'Frontend (Web)'; Port = $frontendPort; Durum = $feState; Detay = $feDetail }
+
+# 5. Public Gateway (tek-origin 127.0.0.1:8080)
+$gwPid = Get-ListenPid $publicPort
+$gwState = 'KAPALI'
+$gwDetail = 'Public mod pasif'
+try {
+  $gh = Invoke-RestMethod -Uri "http://127.0.0.1:$publicPort/api/health" -TimeoutSec 3 -ErrorAction Stop
+  if ($gh.status -eq 'ok' -and $gh.mode -eq 'public') {
+    $gwState = 'CALISIYOR'
+    $gwDetail = "PID $gwPid · DB: $($gh.database) · mode=$($gh.mode)"
+  } else {
+    $gwState = 'BEKLENMEYEN YANIT'
+    $gwDetail = "PID $gwPid · public mod dogrulanamadi"
+  }
+} catch {
+  if ($gwPid) {
+    $gwState = 'HATA / CAKISMA'
+    $gwDetail = "PID $gwPid · /api/health basarisiz"
+  }
+}
+$rows += [PSCustomObject]@{ Servis = 'Public Gateway'; Port = $publicPort; Durum = $gwState; Detay = $gwDetail }
+
+# 6. Ngrok HTTPS Tuneli
+$ngrokProc = Get-CimInstance Win32_Process -Filter "Name='ngrok.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -match "127\.0\.0\.1:$publicPort" } |
+  Select-Object -First 1
+$ngState = if ($ngrokProc) { 'ACIK' } else { 'KAPALI' }
+$ngDetail = if ($ngrokProc) { "PID $($ngrokProc.ProcessId) · 127.0.0.1:$publicPort -> HTTPS" } else { 'Tunel kapali' }
+$rows += [PSCustomObject]@{ Servis = 'Ngrok Tuneli'; Port = '-'; Durum = $ngState; Detay = $ngDetail }
 
 $rows | Format-Table -AutoSize

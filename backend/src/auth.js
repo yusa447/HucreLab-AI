@@ -77,9 +77,10 @@ function setSessionCookie(res, token) {
 }
 
 function clearSessionCookie(res) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader(
     'Set-Cookie',
-    `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0`
+    `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`
   );
 }
 
@@ -128,7 +129,11 @@ export function isGoogleOAuthConfigured() {
 }
 
 function isLocalDemoAdminAllowed() {
-  return process.env.NODE_ENV !== 'production' && process.env.SEED_DEMO_ADMIN === 'true';
+  return (
+    process.env.PUBLIC_MODE !== 'true' &&
+    process.env.NODE_ENV !== 'production' &&
+    process.env.SEED_DEMO_ADMIN === 'true'
+  );
 }
 
 function isBlockedDemoAdminAccount(userRow) {
@@ -538,10 +543,16 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
   // Normal giriş (purpose: 'login') ve mevcut hesaba bağlama (purpose: 'link') kesin olarak ayrıdır.
   const OAUTH_STATE_COOKIE = 'hs_oauth_state';
   const LINK_STATE_TTL_MS = 5 * 60 * 1000;
+  const MAX_OAUTH_STATES = 500;
 
   function pruneOAuthStates(now = Date.now()) {
     for (const [k, v] of oauthStates.entries()) {
       if (v.expiresAt <= now) oauthStates.delete(k);
+    }
+    while (oauthStates.size >= MAX_OAUTH_STATES) {
+      const oldestKey = oauthStates.keys().next().value;
+      if (oldestKey === undefined) break;
+      oauthStates.delete(oldestKey);
     }
   }
 
@@ -629,7 +640,11 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
   });
 
   // Normal Google ile giriş başlatma
-  router.get('/google', (_req, res) => {
+  router.get('/google', (req, res) => {
+    const clientKey = req.ip || req.socket?.remoteAddress || 'local';
+    if (!loginLimiter.check(`gauth:${clientKey}`)) {
+      return res.status(429).json({ error: 'Çok fazla Google giriş denemesi. Lütfen birkaç dakika bekleyin.' });
+    }
     if (!isGoogleOAuthConfigured()) {
       return res.status(503).json({
         error: 'Google ile giriş henüz yapılandırılmadı. KURULUM.md içindeki Google OAuth adımlarını tamamlayın.',
