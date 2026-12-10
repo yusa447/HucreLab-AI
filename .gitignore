@@ -50,6 +50,8 @@ credentials.json
 *client_secret*.json
 *oauth*.json
 database/*export*.sql
+database/*backup*.sql
+database/*dump*.sql
 !database/export-demo.sql
 database/backups/
 

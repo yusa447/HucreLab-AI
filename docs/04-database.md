@@ -1,7 +1,16 @@
-# PostgreSQL Veritabanı
-- `database/schema.sql`: Eski tabloları ve `cell_analyses` tablosunu korur.
-- `database/migrations/001_auth_and_labs.sql`: `users`, `user_sessions`, `oauth_accounts`, `research_labs` tablolarını ve `cell_analyses` üzerindeki `mean_cell_area_px` ile `user_id` sütunlarını idempotent (`IF NOT EXISTS`) olarak ekler.
-- `database/seed.sql` ve `database/seed_demo_labs.sql`: Mevcut kayıtları silmeden başlangıç ve kurmaca laboratuvar verilerini yükler.
-- Yerel ders demosu için `admin` / `1234` hesabı yalnızca `SEED_DEMO_ADMIN=true` (`NODE_ENV != production`) ile `backend/scripts/setup-db.js` tarafından **tuzlu `scrypt` hash** ile oluşturulur; parola asla düz metin saklanmaz.
-- `database/export-demo.sql` ve `database/export-restore.ps1`: Parola/oturum verisi içermeyen anonim SQL export ve boş `*_test` veritabanına restore işlemini sağlar.
-- Tüm otomatik testler (`backend/.env.test.example`, `tests/test_api.py`, `backend/scripts/check*.js`) mevcut `hasta_sesi` veritabanına yazmayı önleyen güvenlik korumasına sahiptir.
+# PostgreSQL Veritabanı (HücreLab AI V2.0 — `hucrelab_ai`)
+
+V2.0 için eski `hasta_sesi` veritabanına dokunulmadan ayrı **`hucrelab_ai`** veritabanı oluşturulmuştur. Eski 7 hastane tablosu (`hospitals`, `doctors`, `branches`, `hospital_branches`, `visits`, `reports`, `report_events`) V2 şeması dışındadır.
+
+## Türkçe ASCII Tablolar (`database/schema.sql`)
+1. **`kullanicilar`** (eski `users`): `id` (UUID PK), `kullanici_adi` (küçük harf benzersiz kısmi indeks), `eposta` (küçük harf benzersiz kısmi indeks — e-postasız admin/eski hesaplar için `NULL` olabilir), `eski_kullanici_adi`, `eposta_gecis_gerekli`, `parola_ozeti` (tuzlu `scrypt`), `kullanici_turu` (`ogrenci`, `akademisyen`, `arastirmaci`, `laboratuvar_calisani`, `bagimsiz_kullanici`), `kullanici_turu_tamamlandi` (Google ilk giriş akışı için), `sistem_yetkisi` (`kullanici`, `yonetici`), `ad_soyad`, `profil_gorsel_url`, `profil_fotografi_veri` (`BYTEA`, ≤256×256 metadata temiz), `profil_fotografi_mime`, `profil_fotografi_guncelleme`, `aktif`, `olusturulma_tarihi`. (`telefon`, `adres`, `dogum_tarihi` V2'den kaldırılmıştır.)
+2. **`kullanici_oturumlari`** (eski `user_sessions`): `oturum_ozeti` (PK, SHA-256), `kullanici_id` (FK → `kullanicilar`), `son_gecerlilik_tarihi`, `olusturulma_tarihi`.
+3. **`bagli_hesaplar`** (eski `oauth_accounts`): `id` (PK), `saglayici` (`google`), `saglayici_kullanici_id`, `kullanici_id` (FK → `kullanicilar`), `eposta`, `olusturulma_tarihi`, `UNIQUE(saglayici, saglayici_kullanici_id)`.
+4. **`hucre_analizleri`** (eski `cell_analyses`): `id` (PK), `kullanici_id` (FK → `kullanicilar`, yeni kayıtlarda zorunlu oturum sahibi; eski V1 anonim kayıtları `NULL` olarak korunur), `olusturulma_tarihi`, `model_adi`, `cihaz`, `hucre_sayisi`, `genislik`, `yukseklik`, `cikarim_suresi_sn`, `on_plan_yuzdesi`, `ortalama_hucre_alani_px`, `analiz_adi` (isteğe bağlı, ≤120), `arastirmaci_notlari` (isteğe bağlı, ≤1000), `veri_seti_kodu` (isteğe bağlı, ≤40), `ornek_kimligi` (isteğe bağlı, ≤120).
+5. **`arastirma_laboratuvarlari`** (eski `research_labs`): `id` (PK), `ad`, `ornek_sayisi`, `kurulus_tarihi`, `gorsel_url`, `adres`, `telefon`, `aciklama`, `aktif`. (Laboratuvar adres ve telefon sütunları korunmuştur.)
+
+## Geçiş, Seed ve İzole Test
+- `backend/scripts/setup-db.js`: `schema.sql`, `migrations/002_v2_refinements.sql`, `migrations/003_single_demo_admin.sql`, `migrations/004_dataset_source.sql`, `migrations/005_user_avatar.sql` ve `seed_demo_labs.sql` dosyalarını idempotent olarak uygular; yalnızca `SEED_DEMO_ADMIN=true` (`NODE_ENV != production`) etkinse tek kanonik yerel demo admin hesabını (`admin` / `admin@hucrelab.local` / `1234`) sağlar ve çift admin oluşumunu engeller.
+- `backend/scripts/migrate-v1-to-v2.js`: V1 `hasta_sesi` veritabanını salt-okunur okuyarak `kullanicilar` ve `hucre_analizleri` verilerini `hucrelab_ai`'ya taşır; e-postası olmayan hesaplara sahte e-posta üretmez (`eposta_gecis_gerekli=true`), anonim analizleri rastgele kullanıcılara atamaz.
+- `backend/scripts/assign-legacy-email.js`: E-posta geçişi bekleyen eski hesaplara gerçek e-posta atamak için CLI aracı.
+- `database/export-demo.sql`: Parola ve oturum içermeyen anonim V2 demo şema/seed export dosyası (`hucrelab_ai_test` üzerine yüklenebilir).

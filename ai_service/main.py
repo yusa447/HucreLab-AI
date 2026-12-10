@@ -1,4 +1,7 @@
 import logging
+import os
+import platform
+import torch
 from fastapi import FastAPI, Request, HTTPException
 from starlette.concurrency import run_in_threadpool
 
@@ -25,13 +28,57 @@ app = FastAPI(title="Hasta Sesi Cellpose API", version="1.0.0")
 segmenter = Segmenter()
 
 
+def _get_hardware_info(use_gpu: bool) -> dict:
+    try:
+        cuda_available = bool(torch.cuda.is_available())
+    except Exception:
+        cuda_available = False
+
+    gpu_name = None
+    vram_total_gb = None
+    vram_total_mib = None
+    if cuda_available:
+        try:
+            idx = torch.cuda.current_device()
+            props = torch.cuda.get_device_properties(idx)
+            raw_name = getattr(props, "name", None) or torch.cuda.get_device_name(idx)
+            gpu_name = str(raw_name).strip()[:120] if raw_name else None
+            total_bytes = int(getattr(props, "total_memory", 0) or 0)
+            if total_bytes > 0:
+                vram_total_mib = int(round(total_bytes / (1024 ** 2)))
+                vram_total_gb = round(total_bytes / (1024 ** 3), 2)
+        except Exception:
+            gpu_name = None
+            vram_total_gb = None
+            vram_total_mib = None
+
+    cpu_raw = (platform.processor() or platform.machine() or "CPU").strip()
+    return {
+        "execution_mode": "gpu" if use_gpu else "cpu",
+        "cuda_available": cuda_available,
+        "gpu_name": gpu_name,
+        "vram_total_gb": vram_total_gb,
+        "vram_total_mib": vram_total_mib,
+        "cpu_name": cpu_raw[:96] if cpu_raw else "CPU",
+        "cpu_cores": int(os.cpu_count() or 1),
+    }
+
+
 @app.get("/health")
 def health():
+    hw = _get_hardware_info(segmenter.gpu)
     return {
         "status": "ok",
         "model": MODEL_NAME,
         "loaded": segmenter.model is not None,
         "device": "cuda" if segmenter.gpu else "cpu",
+        "execution_mode": hw["execution_mode"],
+        "cuda_available": hw["cuda_available"],
+        "gpu_name": hw["gpu_name"],
+        "vram_total_gb": hw["vram_total_gb"],
+        "vram_total_mib": hw["vram_total_mib"],
+        "cpu_name": hw["cpu_name"],
+        "cpu_cores": hw["cpu_cores"],
         "tile": segmenter.tile,
         "busy": segmenter.lock.locked(),
     }

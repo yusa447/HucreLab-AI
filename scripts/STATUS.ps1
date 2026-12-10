@@ -113,12 +113,12 @@ $feState = 'KAPALI'
 $feDetail = 'Erisilemiyor'
 try {
   $r = Invoke-WebRequest -Uri "http://127.0.0.1:$frontendPort/index.html" -UseBasicParsing -TimeoutSec 3 -ErrorAction Stop
-  if ($r.StatusCode -eq 200 -and $r.Content -match 'Hasta Sesi') {
+  if ($r.StatusCode -eq 200 -and $r.Content -match 'HücreLab AI|Hasta Sesi') {
     $feState = 'CALISIYOR'
     $feDetail = "PID $fePid · http://127.0.0.1:$frontendPort/index.html"
   } else {
     $feState = 'CAKISMA'
-    $feDetail = "PID $fePid · Hasta Sesi icerigi dogrulanamadi"
+    $feDetail = "PID $fePid · HücreLab AI icerigi dogrulanamadi"
   }
 } catch {
   if ($fePid) {

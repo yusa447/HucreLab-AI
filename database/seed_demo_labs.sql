@@ -1,8 +1,8 @@
--- Kurmaca egitim/arastirma laboratuvari ornekleri (gercek hasta/kisi verisi degildir).
--- Tekrar calistirmada mevcut kayitlar korunur.
-INSERT INTO research_labs (id, name, sample_count, established_date, image_url, address, phone, description)
+-- HücreLab AI V2.0 — Kurmaca eğitim/araştırma laboratuvarı örnekleri (gerçek hasta/kişi verisi değildir).
+-- Tekrar çalıştırmada mevcut kayıtlar korunur.
+INSERT INTO arastirma_laboratuvarlari (id, ad, ornek_sayisi, kurulus_tarihi, gorsel_url, adres, telefon, aciklama)
 VALUES
-  (1, 'Hasta Sesi Optik Mikroskopi Lab (Örnek)', 125, '2024-03-15', 'assets/cell/example.webp',
+  (1, 'HücreLab Optik Mikroskopi Lab (Örnek)', 125, '2024-03-15', 'assets/cell/example.webp',
    'Örnek Kampüs, Biyomedikal Bina Kat:2, No:204, İstanbul', '0212 000 01 01',
    'CellposeDINO ViT-B temel segmentasyon ve hücre sayımı eğitim birimi.'),
   (2, 'Hücre Morfoloji Eğitim Birimi (Örnek)', 84, '2025-01-10', 'assets/cell/example.webp',
