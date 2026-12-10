@@ -24,15 +24,10 @@ const ROUTE_SUGGESTIONS = {
     'Görüntülerim veritabanına kaydediliyor mu?',
     'Bu sayfada ne yapabilirim?',
   ],
-  model: [
-    'CPU ve RTX 3050 test sonuçları nedir?',
-    'Baseline ve V2.0 farkı nedir?',
-    'Neden Dice ve AP her görselde görünmüyor?',
-  ],
-  gallery: [
-    'Hücre Galerisi’nde neler var?',
-    'Laboratuvar kayıtları düzenlenebilir mi?',
-    'Hücre analizi nasıl yapılır?',
+  datasets: [
+    'BBBC009v1 ve BBBC039v1 farkı nedir?',
+    'Model Performans Özeti nereden geliyor?',
+    'Veri setinden görüntü nasıl analiz edilir?',
   ],
   account: [
     'Profil bilgilerimi nasıl güncellerim?',
@@ -62,15 +57,14 @@ const ROUTE_SUGGESTIONS = {
 };
 
 const ROUTE_PAGE_EXPLANATIONS = {
-  home: 'Şu an Ana Sayfa’dasın! Buradan Hasta Sesi’nin özellik kartlarını inceleyebilir, sol menüden Hücre Analizi, Analiz Geçmişi, Model Performansı, Hücre Galerisi veya Hesabım ekranlarına geçebilirsin.',
+  home: 'Şu an Ana Sayfa’dasın! Buradan HücreLab AI’nın özet kartlarını, platform rehberini (2×2 iş akışı, etkileşimli harita, hızlı rehber) inceleyebilir, sol menüden Hücre Analizi, Analiz Geçmişi, Veri Setleri veya Hesabım ekranlarına geçebilirsin.',
   cells: 'Şu an Hücre Analizi ekranındasın! Hazır örnek mikroskop görüntüsünü seçebilir veya anonim 2D PNG, JPEG, WEBP ya da tek kare TIFF (maks 5 MB) yükleyip "Analiz Et" ile CellposeDINO hücre maskelerini ve sayımını görebilirsin.',
-  history: 'Şu an Analiz Geçmişi ekranındasın! PostgreSQL’de tutulan son 30 sayısal analiz kaydını (hücre sayısı, boyut, süre) inceleyebilirsin; ham görüntüler ve dosya adları kaydedilmez.',
-  model: 'Şu an Model Performansı ekranındasın! CellposeDINO ViT-B (V1.0 Baseline) modelinin resmi örnek #9 üzerindeki doğrulanmış CPU (12.046 sn) ve RTX 3050 (2.137 sn, 548 MiB) ölçümlerini inceleyebilirsin.',
-  gallery: 'Şu an Hücre Galerisi ekranındasın! Örnek mikroskop görüntülerini, 2×2 analiz akışını, etkileşimli haritayı ve PostgreSQL destekli kurmaca laboratuvar kayıtlarını inceleyip (oturum açtıysan) güncelleyebilirsin.',
-  account: 'Şu an Hesabım ekranındasın! Ad, telefon, adres, doğum tarihi ve profil görseli bilgilerini güncelleyebilir veya güvenli çıkış yapabilirsin.',
-  login: 'Şu an E-posta ile Giriş ekranındasın! Kayıtlı e-posta ya da kullanıcı adın ve parolanla giriş yapabilir, istersen kayıt kartına veya ana Aurora ekranına dönebilirsin.',
-  register: 'Şu an Yeni Hesap Oluştur ekranındasın! Kullanıcı adı, e-posta ve parolanla yeni hesap açarak kendi analiz geçmişini saklayabilirsin.',
-  'admin-login': 'Şu an Admin Girişi ekranındasın! Bu bölüm yalnızca admin rolüne sahip yetkili hesaplar içindir.',
+  history: 'Şu an Analiz Geçmişi ekranındasın! PostgreSQL’de (hucrelab_ai) tutulan kendi hesabına ait sayısal analiz kayıtlarını filtreleyip karşılaştırabilir ve dışa aktarabilirsin; ham görüntüler ve dosya adları kaydedilmez.',
+  datasets: 'Şu an Veri Setleri ekranındasın! BBBC009v1 ve BBBC039v1 veri setlerini, kayan mikroskop görsellerini, orijinal görüntü analizini, BBBC009v1 Model Performans Özetini ve açılır Teknik Test Sonuçlarını inceleyebilirsin.',
+  account: 'Şu an Hesabım ekranındasın! Kullanıcı adı, ad-soyad, kullanıcı türü ve profil görseli bilgilerini güncelleyebilir veya güvenli çıkış yapabilirsin.',
+  login: 'Şu an Giriş Yap ekranındasın! Kayıtlı kullanıcı adın veya e-posta adresin ve şifrenle giriş yapabilir, istersen kayıt kartına veya ana Aurora ekranına dönebilirsin.',
+  register: 'Şu an Yeni Hesap Oluştur ekranındasın! Kullanıcı adı, e-posta, şifre ve kullanıcı türünle yeni hesap açarak kendi analiz geçmişini saklayabilirsin.',
+  'admin-login': 'Şu an Admin Girişi ekranındasın! Bu bölüm yalnızca yönetici sistem yetkisine sahip admin hesapları içindir.',
   admin: 'Şu an Admin Paneli’ndesin! Kayıtlı kullanıcıları, tüm analiz kayıtlarını, model istatistiklerini ve servis durumlarını buradan izleyebilirsin.',
 };
 
@@ -244,7 +238,7 @@ export function detectSensitiveOrMedicalContent(rawQuestion) {
       blocked: true,
       category: 'medical',
       reply:
-        'Nabız tıbbi teşhis, tedavi veya ilaç tavsiyesi veremez ve sağlık verisi işlemez. Sağlık durumunuz için lütfen bir doktor veya sağlık kuruluşuna başvurun. Hasta Sesi kullanımı hakkında memnuniyetle yardımcı olurum.',
+        'Nabız tıbbi teşhis, tedavi veya ilaç tavsiyesi veremez ve sağlık verisi işlemez. Sağlık durumunuz için lütfen bir doktor veya sağlık kuruluşuna başvurun. HücreLab AI kullanımı hakkında memnuniyetle yardımcı olurum.',
     };
   }
 
@@ -262,7 +256,7 @@ const SMALL_TALK_ENTRIES = [
     phrases: ['nasilsin', 'nasil gidiyor', 'iyi misin', 'keyfin nasil', 'ne haber', 'ne var ne yok'],
     tokens: ['nasilsin', 'naber', 'naslsin', 'nassilsin'],
     reply:
-      'İyiyim, çok teşekkür ederim! Enerjim gayet yerinde, hücre saymaya ve sohbete hazırım. Sen nasılsın, bugün Hasta Sesi’nde hangi konuda yardımcı olayım?',
+      'İyiyim, çok teşekkür ederim! Enerjim gayet yerinde, hücre saymaya ve sohbete hazırım. Sen nasılsın, bugün HücreLab AI’da hangi konuda yardımcı olayım?',
   },
   {
     id: 'thanks',
@@ -302,12 +296,12 @@ const FAQ_ENTRIES = [
     id: 'project-purpose',
     phrases: [
       'bu proje ne ise yariyor', 'proje ne ise yariyor', 'proje ne ise yarar',
-      'ne ise yariyor', 'ne ise yarar', 'hasta sesi nedir', 'hasta sesi ne',
+      'ne ise yariyor', 'ne ise yarar', 'hucrelab nedir', 'hucrelab ai nedir', 'hasta sesi nedir',
       'bu site ne', 'bu uygulama ne', 'proje hakkinda', 'projenin amaci', 'amaci ne',
     ],
-    keywords: ['proje', 'amaci'],
+    keywords: ['proje', 'amaci', 'hucrelab'],
     reply:
-      'Hasta Sesi, mikroskop görüntülerindeki hücreleri CellposeDINO (V1.0 Baseline) yapay zekâ modeliyle ayrı ayrı işaretleyip sayan, analiz geçmişini ve model performansını incelemeyi sağlayan bir eğitim ve araştırma web uygulamasıdır. Tıbbi teşhis koymaz.',
+      'HücreLab AI, mikroskop görüntülerindeki hücreleri CellposeDINO (V1.0 Baseline) yapay zekâ modeliyle ayrı ayrı işaretleyip sayan, kullanıcı bazlı analiz geçmişini ve model performansını incelemeyi sağlayan bir eğitim ve araştırma platformudur. Tıbbi teşhis koymaz.',
   },
   {
     id: 'identity',
@@ -317,7 +311,7 @@ const FAQ_ENTRIES = [
     ],
     keywords: ['kimsin', 'asistan'],
     reply:
-      'Ben Nabız, Hasta Sesi’nin neşeli 3D dijital asistanıyım! Mikroskop görüntüsü analizi, CellposeDINO modeli ve sitedeki ekranlar hakkında sorularını yanıtlar, yolunu bulmana yardım ederim.',
+      'Ben Nabız, HücreLab AI’nın neşeli 3D dijital asistanıyım! Mikroskop görüntüsü analizi, CellposeDINO modeli ve sitedeki ekranlar hakkında sorularını yanıtlar, yolunu bulmana yardım ederim.',
   },
   {
     id: 'baseline-vs-v2',
@@ -331,7 +325,7 @@ const FAQ_ENTRIES = [
     phrases: ['cellposedino nedir', 'cellposedino modeli', 'model nasil calisir', 'model nasil calisiyor', 'model neyi olcer'],
     keywords: ['cellposedino', 'cellpose', 'dinov3', 'vitb', 'cpdino', 'segmentasyon'],
     reply:
-      'Hasta Sesi, upstream Cellpose 4.2.1.1 ve DINOv3 ViT-B kodlayıcılı orijinal cpdino-vitb modelini (batch 1, tile 384, CUDA GPU/CPU) kullanır. Her pozitif instance etiketi ayrı hücre sayılır; hücre türü veya kanser sınıflandırması yapmaz, tıbbi teşhis vermez.',
+      'HücreLab AI, upstream Cellpose 4.2.1.1 ve DINOv3 ViT-B kodlayıcılı orijinal cpdino-vitb modelini (batch 1, tile 384, CUDA GPU/CPU) kullanır. Her pozitif instance etiketi ayrı hücre sayılır; hücre türü veya kanser sınıflandırması yapmaz, tıbbi teşhis vermez.',
   },
   {
     id: 'cells',
@@ -352,14 +346,14 @@ const FAQ_ENTRIES = [
     phrases: ['model performansi', 'rtx 3050', 'cpu sonucu', 'dice ve ap'],
     keywords: ['performans', 'metrik', 'dice', 'inference', 'rtx', 'gpu', 'cpu'],
     reply:
-      'Model Performansı (#/model-performansi) ekranında resmi örnek #9 (520×704, gerçek 125 hücre) üzerindeki V1.0 Baseline sonuçları yer alır: CPU (12.046 sn) ve RTX 3050 (2.137 sn, 548 MiB) 123 hücre buldu (Dice ~0.96, AP@0.50 0.9375). Tek örnektir, klinik başarı değildir; yeni görsellerde gerçek etiket yoksa Dice/AP hesaplanmaz.',
+      'Model Performans Özeti artık Veri Setleri (#/veri-setleri) ekranında yer alır. BBBC009v1 (5 DIC görüntü) üzerinde CellposeDINO ViT-B ortalama Dice %94,57, IoU %89,75 ve GPU süresi 1,156 sn ölçülmüştür. Teknik Test Sonuçları altında ayrıca tek görüntülük Cellpose örnek #9 CPU/RTX 3050 karşılaştırması bulunur; BBBC039v1 için ölçülmemiş metrik yoktur ve klinik teşhis yapılmaz.',
   },
   {
-    id: 'gallery',
-    phrases: ['hucre galerisi', 'laboratuvar kayitlari', 'galeride neler var'],
-    keywords: ['galeri', 'laboratuvar', 'ornek', 'harita'],
+    id: 'datasets',
+    phrases: ['veri setleri', 'hucre galerisi', 'laboratuvar kayitlari', 'bbbc009', 'bbbc039'],
+    keywords: ['veri', 'seti', 'galeri', 'laboratuvar', 'bbbc', 'ornek', 'harita'],
     reply:
-      'Hücre Galerisi (#/hucre-galerisi) ekranında örnek mikroskop görüntülerini, 2×2 analiz akışını, etkileşimli haritayı ve PostgreSQL destekli kurmaca araştırma laboratuvarı kayıtlarını inceleyebilir; oturum açtıysan laboratuvar kayıtlarını güncelleyebilirsin.',
+      'Bağımsız Hücre Galerisi sayfası kaldırılmıştır; 205 gerçek mikroskop görüntüsü (BBBC009v1 ve BBBC039v1), kayan görsel önizlemeleri ve Model Performans Özeti artık Veri Setleri (#/veri-setleri) ekranındadır. 2×2 analiz akışı, etkileşimli harita ve hızlı rehber Ana Sayfa’da; kurmaca laboratuvar kayıtlarının yönetimi ise Admin Paneli’ndedir.',
   },
   {
     id: 'admin',
@@ -373,7 +367,7 @@ const FAQ_ENTRIES = [
     phrases: ['hesap islemleri', 'hesap olustur', 'giris yap', 'profil guncelle', 'google ile giris'],
     keywords: ['hesap', 'giris', 'kayit', 'oturum', 'profil', 'oauth', 'cikis'],
     reply:
-      'Aurora ekranından e-posta/kullanıcı adı ile kayıt olabilir (#/hesap-olustur), giriş yapabilir (#/giris) ve Hesabım (#/hesabim) ekranından profilini güncelleyebilirsin. Parolalar sunucuda tuzlu scrypt ile saklanır, oturumlar HttpOnly çerezdedir; sunucuda ayarlandıysa Google OAuth da kullanılabilir.',
+      'HücreLab AI’da misafir erişimi yoktur; kullanıcı adı, e-posta, şifre ve kullanıcı türünle kayıt olabilir (#/hesap-olustur), kullanıcı adı veya e-posta ile giriş yapabilir (#/giris) ve Hesabım (#/hesabim) ekranından profilini güncelleyebilirsin. Parolalar sunucuda tuzlu scrypt ile saklanır; sunucuda ayarlandıysa Google OAuth da kullanılabilir.',
   },
   {
     id: 'privacy',
@@ -387,7 +381,7 @@ const FAQ_ENTRIES = [
     phrases: ['hangi ekranlar', 'neler yapabilirim', 'su an hazir'],
     keywords: ['ekran', 'ozellik', 'menu'],
     reply:
-      'Ana Sayfa, Hücre Analizi, Analiz Geçmişi, Model Performansı, Hücre Galerisi, Giriş/Kayıt, Hesabım ve yönetici yetkisiyle Admin Paneli aktiftir. İstediğin ekrana sol menüden geçebilirsin!',
+      'Ana Sayfa, Hücre Analizi, Analiz Geçmişi, Veri Setleri (Model Performans Özeti dahil), Hesabım ve yönetici yetkisiyle Admin Paneli (araştırma laboratuvarları yönetimi dahil) aktiftir. İstediğin ekrana sol menüden geçebilirsin!',
   },
 ];
 
@@ -418,7 +412,7 @@ export function answerFromFaq(question, routeKey = 'home') {
     return {
       matched: false,
       reply:
-        'Merhaba! Hasta Sesi veya merak ettiğin herhangi bir ekran hakkında sorunuzu yazabilir ya da aşağıdaki önerilerden birini seçebilirsin.',
+        'Merhaba! HücreLab AI veya merak ettiğin herhangi bir ekran hakkında sorunuzu yazabilir ya da aşağıdaki önerilerden birini seçebilirsin.',
       suggestions,
     };
   }

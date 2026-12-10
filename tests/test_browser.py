@@ -41,14 +41,15 @@ with sync_playwright() as p:
         page.locator("#welcome-panel-login .welcome-back-link").click()
         page.locator("#welcome-panel-hero").wait_for(state="visible", timeout=5000)
 
-        # 2. Admin girisi -> beyaz temali ana uygulama ve Admin Paneli
+        # 2. Admin kullanıcı adı girişi -> beyaz temalı ana uygulama ve Admin Paneli
         page.locator("#welcome-admin-login").click()
         page.locator("#welcome-panel-admin-login").wait_for(state="visible", timeout=5000)
-        page.fill("#admin-login-identifier", ADMIN_USER)
+        page.fill("#admin-login-username", ADMIN_USER)
         page.fill("#admin-login-password", ADMIN_PASS)
         page.locator("#admin-login-form button[type='submit']").click()
         page.locator("#welcome-screen").wait_for(state="hidden", timeout=15000)
         page.locator("#view-admin").wait_for(state="visible", timeout=15000)
+        page.locator("#admin-tab-btn-users").click()
         page.locator("#admin-users-rows tr").first.wait_for(state="visible", timeout=10000)
 
         # 3. Hucre Analizi (opsiyonel gercek inference) ve ekran gecisleri
@@ -62,10 +63,9 @@ with sync_playwright() as p:
             page.locator("#nav-history").click()
             page.locator("#history-rows tr").first.wait_for(timeout=10000)
 
-        page.locator("#nav-model").click()
-        page.locator("#view-model").wait_for(state="visible", timeout=10000)
-        page.locator("#nav-gallery").click()
-        page.locator("#view-gallery").wait_for(state="visible", timeout=10000)
+        page.locator("#nav-datasets").click()
+        page.locator("#view-datasets").wait_for(state="visible", timeout=10000)
+        page.locator("#ds-model-performance").wait_for(state="visible", timeout=10000)
         page.locator("#nav-home").click()
         page.locator("#view-home").wait_for(state="visible", timeout=10000)
 

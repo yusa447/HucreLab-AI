@@ -5,6 +5,7 @@ import {
   getSuggestionsForRoute,
 } from './assistant-faq.js';
 import { askGemini, hasGeminiKey } from './gemini-service.js';
+import { requireAuth } from './auth.js';
 
 const MAX_QUESTION_LENGTH = 300;
 const MAX_HISTORY_MESSAGES = 10;
@@ -13,8 +14,7 @@ const MAX_CONVERSATIONS = 500;
 const CONVERSATION_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 
 const ALLOWED_ROUTES = new Set([
-  'home', 'cells', 'history', 'model', 'gallery', 'account', 'admin-login', 'admin',
-  'evaluate', 'hospitals', 'compare', 'issue-new', 'issue-track', 'login', 'register',
+  'home', 'cells', 'history', 'datasets', 'account', 'admin-login', 'admin', 'login', 'register',
 ]);
 
 const MINUTE_MS = 60_000;
@@ -168,7 +168,8 @@ export function createAssistantRoutes({
 } = {}) {
   const router = express.Router();
 
-  router.get('/status', (_req, res) => {
+  // V2: Misafir erişimi kaldırıldı; Nabız API uçları yalnızca oturum açmış kullanıcılar içindir.
+  router.get('/status', requireAuth, (_req, res) => {
     res.json({
       data: {
         mode: hasGeminiKey() ? 'gemini-with-faq-fallback' : 'faq-only',
@@ -191,7 +192,7 @@ export function createAssistantRoutes({
     return res.json({ data: { ok: true } });
   });
 
-  router.post('/ask', async (req, res) => {
+  router.post('/ask', requireAuth, async (req, res) => {
     const rawQuestion = req.body?.question;
     if (typeof rawQuestion !== 'string' || !rawQuestion.trim()) {
       return res.status(400).json({ error: 'Lütfen bir soru yazın.' });

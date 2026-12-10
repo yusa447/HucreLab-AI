@@ -10,4 +10,5 @@
 - [08-dogrulama-raporu](08-dogrulama-raporu.md): yapılan gerçek testler ve sınırlamalar
 - [09-alms-kriterleri](09-alms-kriterleri.md): 30 ALMS ders kriterinin dosya ve satır kanıtları
 - [10-entegrasyon](10-entegrasyon.md): servisler arası bağlantılar
+- [11-veri-setleri](11-veri-setleri.md): BBBC009v1 ve BBBC039v1 veri seti kurulumu, manifest ve 16-bit TIFF uyumluluk notu
 - [Kurulum](../KURULUM.md)
