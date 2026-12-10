@@ -8,7 +8,10 @@ import { initDatasets } from './datasets.js';
 import { initAuthAndAdmin } from './auth-admin.js';
 import { initGalleryAndLabs } from './gallery-labs.js';
 
-const API = 'http://127.0.0.1:3000/api';
+const IS_LOCAL_SPLIT_DEV =
+  (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') &&
+  window.location.port === '5500';
+const API = IS_LOCAL_SPLIT_DEV ? 'http://127.0.0.1:3000/api' : `${window.location.origin}/api`;
 const WELCOME_ROUTE_KEYS = new Set(['home', 'login', 'register', 'admin-login']);
 
 let activeRouteKey = 'home';

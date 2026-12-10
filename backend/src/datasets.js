@@ -131,6 +131,17 @@ export function createDatasetRoutes({ datasetsRoot = process.env.DATASETS_ROOT |
             mean_gpu_inference_seconds: numOrNull(raw.summary?.mean_gpu_inference_seconds),
             total_predicted_cells: numOrNull(raw.summary?.total_predicted_cells),
             note: raw.dataset?.instance_metrics_note || '',
+            per_image: Array.isArray(raw.per_image)
+              ? raw.per_image.map(r => ({
+                  image: r.image,
+                  stem: String(r.image || '').replace(/\.[^.]+$/, ''),
+                  width: numOrNull(r.width),
+                  height: numOrNull(r.height),
+                  predicted_cell_count: numOrNull(r.predicted_cell_count),
+                  foreground_dice: numOrNull(r.foreground_dice),
+                  gpu_inference_seconds: numOrNull(r.gpu_inference_seconds),
+                }))
+              : [],
           },
         };
       }

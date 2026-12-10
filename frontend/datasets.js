@@ -50,32 +50,82 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
     sliderTimer = window.setInterval(() => showDatasetSlide(sliderIdx + 1), 4500);
   }
 
-  function renderDatasetSlider(datasets) {
+  function renderDatasetSlider(evalData) {
     const stage = $('ds-slider-stage');
     const captionEl = $('ds-img-caption');
     if (!stage) return;
     stage.replaceChildren();
-    sliderItems = (datasets || [])
-      .filter(ds => ds.cover_thumb_url)
-      .map((ds, i, arr) => ({
-        url: fullUrl(ds.cover_thumb_url.replace('kind=thumb', 'kind=preview')),
-        alt: `${ds.short_name} — ${ds.microscopy} gerçek mikroskop görüntüsü`,
-        caption: `${i + 1} / ${arr.length} · ${ds.name} (${ds.resolution} · ${ds.microscopy} · ${ds.license})`,
-      }));
-    if (!sliderItems.length) {
-      if (captionEl) captionEl.textContent = 'Önizleme için veri seti kurulumu gereklidir.';
-      return;
-    }
+
+    const perImage = Array.isArray(evalData?.bbbc009v1?.per_image) ? evalData.bbbc009v1.per_image : [];
+    const fallbackImages = [
+      { image: '48hr-001-DIC.tif', stem: '48hr-001-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
+      { image: '48hr-003-DIC.tif', stem: '48hr-003-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
+      { image: '6hr-001-DIC.tif', stem: '6hr-001-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
+      { image: '6hr-002-DIC.tif', stem: '6hr-002-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
+      { image: '6hr-007-DIC.tif', stem: '6hr-007-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
+    ];
+    const items = perImage.length >= 5 ? perImage.slice(0, 5) : fallbackImages;
+    const totalSlides = items.length * 2;
+    sliderItems = [];
+
+    items.forEach((row, idx) => {
+      const sampleNo = idx + 1;
+      const stem = row.stem || String(row.image || '').replace(/\.[^.]+$/, '');
+      const dims = row.width && row.height ? `${row.width}×${row.height} px` : '800×600 px';
+      const origSlideNo = idx * 2 + 1;
+      const segSlideNo = idx * 2 + 2;
+
+      sliderItems.push({
+        url: `assets/cell/bbbc009v1/${encodeURIComponent(stem)}-orig.webp`,
+        alt: `${row.image} — Orijinal Görüntü (BBBC009v1)`,
+        kind: 'orig',
+        badge: 'Orijinal Görüntü',
+        filename: row.image,
+        orderLabel: `Örnek ${sampleNo} / ${items.length} · Slayt ${origSlideNo} / ${totalSlides}`,
+        caption: `${origSlideNo} / ${totalSlides} · Örnek ${sampleNo}/${items.length} · ${row.image} — Orijinal Görüntü (BBBC009v1 DIC · ${dims})`,
+      });
+
+      const countStr = row.predicted_cell_count !== null && row.predicted_cell_count !== undefined
+        ? `${fmtInt.format(row.predicted_cell_count)} tahmin edilen hücre`
+        : 'cpdino-vitb çıktısı';
+      const diceStr = row.foreground_dice !== null && row.foreground_dice !== undefined
+        ? ` · Dice %${fmtPct.format(Number(row.foreground_dice) * 100)}`
+        : '';
+      sliderItems.push({
+        url: `assets/cell/bbbc009v1/${encodeURIComponent(stem)}-seg.webp`,
+        alt: `${row.image} — CellposeDINO Segmentasyon Sonucu`,
+        kind: 'seg',
+        badge: 'Segmentasyon Sonucu',
+        filename: row.image,
+        orderLabel: `Örnek ${sampleNo} / ${items.length} · Slayt ${segSlideNo} / ${totalSlides}`,
+        caption: `${segSlideNo} / ${totalSlides} · Örnek ${sampleNo}/${items.length} · ${row.image} — Segmentasyon Sonucu (CellposeDINO ViT-B · ${countStr}${diceStr})`,
+      });
+    });
+
     for (let i = 0; i < sliderItems.length; i++) {
       const item = sliderItems[i];
       const div = document.createElement('div');
       div.className = 'img-slide' + (i === 0 ? ' is-active' : '');
       div.hidden = i !== 0;
+
+      const head = document.createElement('div');
+      head.className = 'ds-slide-head';
+      const badge = document.createElement('span');
+      badge.className = 'ds-slide-badge' + (item.kind === 'seg' ? ' is-seg' : ' is-orig');
+      badge.textContent = item.badge;
+      const fname = document.createElement('strong');
+      fname.className = 'ds-slide-filename';
+      fname.textContent = item.filename;
+      const order = document.createElement('span');
+      order.className = 'ds-slide-order muted';
+      order.textContent = item.orderLabel;
+      head.append(badge, fname, order);
+
       const img = document.createElement('img');
       img.src = item.url;
       img.alt = item.alt;
-      img.loading = 'lazy';
-      div.append(img);
+      img.loading = i < 2 ? 'eager' : 'lazy';
+      div.append(head, img);
       stage.append(div);
     }
     showDatasetSlide(0);
@@ -407,7 +457,7 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
       $('ds-perf-condition').textContent =
         `Önceden eğitilmiş, ağırlıkları değiştirilmemiş ${b.model_label || 'CellposeDINO ViT-B'} (${b.model_name || 'cpdino-vitb'}) modelinin ` +
         `${b.dataset_name || 'BBBC009v1'} veri setindeki ${countText}${b.resolution || '800×600'} DIC kırmızı kan hücresi görüntüsü üzerinde ` +
-        `${b.device_label || 'GPU'} ile gerçekleştirilen bağımsız değerlendirme JSON dosyasından alınmaktadır.`;
+        `${b.device_label || 'GPU'} ile gerçekleştirilen doğrulanmış bağımsız değerlendirme sonuçlarıdır.`;
     }
   }
 
@@ -437,7 +487,7 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
         return;
       }
       renderDatasetCards();
-      renderDatasetSlider(datasetsMeta);
+      renderDatasetSlider(d.evaluation);
       await loadSamples();
       if (scrollTarget && $(scrollTarget) && !isSessionStale(gen, expectedUserId)) {
         $(scrollTarget).scrollIntoView({ behavior: 'smooth', block: 'start' });

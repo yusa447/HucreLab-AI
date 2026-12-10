@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $localDir = Join-Path $root '.local'
 $configPath = Join-Path $localDir 'services.config.json'
@@ -16,6 +16,7 @@ $cfg = [ordered]@{
   backendPort  = 3000
   aiPort       = 8001
   frontendPort = 5500
+  publicPort   = 8080
 }
 if (Test-Path $configPath) {
   $userCfg = Get-Content $configPath -Raw | ConvertFrom-Json
@@ -64,8 +65,30 @@ function Stop-VerifiedService([string]$Label, $SavedPid, [int]$Port, [string]$Cm
   }
 }
 
-Write-Host "=== Hasta Sesi Servis Durdurma ==="
+Write-Host "=== HücreLab AI Servis Durdurma ==="
 
+# 1. Once ngrok tunelini kapat (dis erisimi derhal kes)
+$publicPort = [int]$cfg.publicPort
+$ngrokProcs = @(Get-CimInstance Win32_Process -Filter "Name='ngrok.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { ($_.CommandLine -match "127\.0\.0\.1:$publicPort") -or ($pids['ngrok'] -and [int]$_.ProcessId -eq [int]$pids['ngrok']) })
+if ($ngrokProcs.Count -gt 0) {
+  foreach ($np in $ngrokProcs) {
+    $npId = [int]$np.ProcessId
+    Stop-Process -Id $npId -Force -ErrorAction Stop
+    Start-Sleep -Milliseconds 300
+    if (Get-Process -Id $npId -ErrorAction SilentlyContinue) {
+      throw "Ngrok tuneli (PID: $npId) durdurulamadi."
+    }
+    Write-Host "[OK] Ngrok tuneli durduruldu (PID: $npId)."
+  }
+} else {
+  Write-Host "[--] Ngrok tuneli zaten calismiyor."
+}
+
+# 2. Public Gateway (127.0.0.1:8080)
+Stop-VerifiedService -Label 'Public Gateway (public-server.js)' -SavedPid $pids['publicGateway'] -Port $publicPort -CmdPattern 'src[\\/]public-server\.js'
+
+# 3. Yerel servisler
 Stop-VerifiedService -Label 'Frontend (serve-frontend.js)' -SavedPid $pids['frontend'] -Port ([int]$cfg.frontendPort) -CmdPattern 'serve-frontend\.js'
 Stop-VerifiedService -Label 'Backend Express' -SavedPid $pids['backend'] -Port ([int]$cfg.backendPort) -CmdPattern 'src[\\/]server\.js'
 Stop-VerifiedService -Label 'AI FastAPI' -SavedPid $pids['ai'] -Port ([int]$cfg.aiPort) -CmdPattern 'uvicorn\s+main:app'

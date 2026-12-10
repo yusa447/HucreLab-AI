@@ -5,8 +5,8 @@ Gereksinimler: Node.js 24+, Python 3.11 (`py -3.11`), Git, PostgreSQL, (GPU içi
 ## 0. Yeni Bilgisayarda Hızlı Kurulum (Önerilen)
 Proje klasörünü herhangi bir dizine açın (hiçbir mutlak yol bağımlılığı yoktur):
 1. **`KURULUM.bat`** dosyasına çift tıklayın — eksik sistem gereksinimlerini kontrol eder, onayınızla kurar, yerel `.local/services.config.json` + `backend/.env` (`SEED_DEMO_ADMIN=true`) oluşturur, `npm ci`, `npm run db:setup` ve Python AI ortamını (`ai_service/setup.ps1`) hazırlar.
-2. **`BASLAT.bat`** dosyasına çift tıklayın — tüm servisleri (PostgreSQL, Express, FastAPI AI, Frontend) başlatır ve tarayıcıda `http://127.0.0.1:5500/index.html` adresini açar.
-3. Kapatmak için **`KAPAT.bat`**, durum görmek için `.\scripts\STATUS.ps1` çalıştırın.
+2. **`BASLAT_YEREL.bat`** dosyasına çift tıklayın — tüm servisleri (PostgreSQL, Express, FastAPI AI, Frontend) başlatır ve tarayıcıda `http://127.0.0.1:5500/index.html` adresini açar.
+3. Kapatmak için **`DURDUR.bat`**, durum görmek için **`DURUM.bat`** çalıştırın.
 4. Yerel ders demosu yönetici girişi: **`admin` / `1234`**.
 
 > **Not:** Temiz bir veritabanını doğrudan `database/export-demo.sql` dosyasından kurmak için `database/export-restore.ps1 -Action restore-test -TestDb hasta_sesi_test` veya `psql -d hasta_sesi -f database/export-demo.sql` kullanabilirsiniz; mevcut kayıtlar silinmez.
@@ -78,3 +78,14 @@ Mevcut `hasta_sesi` veritabanına yazmamak için `backend/.env.test.example` dos
 $env:TEST_API_BASE = 'http://127.0.0.1:3099/api'
 python tests/test_api.py
 ```
+
+## İsteğe Bağlı İnternet Üzerinden Erişim (Public Mod)
+
+Bilgisayarı isteğe bağlı olarak geçici web ve yapay zekâ sunucusu olarak kullanmak için proje kökündeki başlatıcılar kullanılabilir:
+
+- `BASLAT_YEREL.bat` — Yalnızca yerel mod (`127.0.0.1:5500` + `3000`).
+- `BASLAT_INTERNET.bat` — İzole `hucrelab_ai_public` veritabanı, tek-origin `127.0.0.1:8080` ağ geçidi ve ngrok HTTPS tüneli (`--inspect=false`).
+- `DURDUR.bat` — Önce ngrok tünelini, ardından tüm proje servislerini kapatır.
+- `DURUM.bat` — Yerel servislerin, Public Gateway'in ve tünelin durumunu gösterir.
+
+Ayrıntılı güvenlik kuralları ve Google Cloud Console OAuth public kurulum adımları için [docs/12-public-erisim.md](docs/12-public-erisim.md) belgesine bakın.

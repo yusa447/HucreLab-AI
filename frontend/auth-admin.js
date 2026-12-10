@@ -626,6 +626,88 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     });
   }
 
+  const ADMIN_DONUT_PALETTE = ['#2563eb', '#0ea5e9', '#1d4ed8', '#6366f1', '#0f2145', '#64748b'];
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+
+  function renderAdminDonut(svgId, legendId, totalId, rows, labelMap) {
+    const svg = $(svgId);
+    const legend = $(legendId);
+    const totalEl = $(totalId);
+    if (!svg || !legend) return;
+    svg.replaceChildren();
+    legend.replaceChildren();
+
+    const cleanRows = (Array.isArray(rows) ? rows : [])
+      .map(r => ({ key: r.key, count: Number(r.count || 0) }))
+      .filter(r => r.count > 0);
+    const total = cleanRows.reduce((acc, r) => acc + r.count, 0);
+    if (totalEl) totalEl.textContent = fmt.format(total);
+
+    const r = 52;
+    const cx = 70;
+    const cy = 70;
+    const circ = 2 * Math.PI * r;
+
+    const bg = document.createElementNS(SVG_NS, 'circle');
+    bg.setAttribute('cx', String(cx));
+    bg.setAttribute('cy', String(cy));
+    bg.setAttribute('r', String(r));
+    bg.setAttribute('fill', 'none');
+    bg.setAttribute('stroke', '#e2e8f0');
+    bg.setAttribute('stroke-width', '16');
+    svg.append(bg);
+
+    if (!total) {
+      const li = document.createElement('li');
+      li.className = 'muted';
+      li.textContent = 'Henüz kayıt yok.';
+      legend.append(li);
+      return;
+    }
+
+    let offset = 0;
+    cleanRows.forEach((item, idx) => {
+      const frac = item.count / total;
+      const segLen = frac * circ;
+      const color = ADMIN_DONUT_PALETTE[idx % ADMIN_DONUT_PALETTE.length];
+
+      const seg = document.createElementNS(SVG_NS, 'circle');
+      seg.setAttribute('cx', String(cx));
+      seg.setAttribute('cy', String(cy));
+      seg.setAttribute('r', String(r));
+      seg.setAttribute('fill', 'none');
+      seg.setAttribute('stroke', color);
+      seg.setAttribute('stroke-width', '16');
+      seg.setAttribute('stroke-dasharray', `${segLen} ${Math.max(0, circ - segLen)}`);
+      seg.setAttribute('stroke-dashoffset', String(-offset));
+      seg.setAttribute('transform', `rotate(-90 ${cx} ${cy})`);
+      svg.append(seg);
+      offset += segLen;
+
+      const li = document.createElement('li');
+      const dot = document.createElement('span');
+      dot.className = 'admin-legend-dot';
+      dot.style.backgroundColor = color;
+      const label = document.createElement('span');
+      label.className = 'admin-legend-label';
+      label.textContent = labelMap[item.key] || item.key;
+      const val = document.createElement('strong');
+      val.className = 'admin-legend-val';
+      val.textContent = `${fmt.format(item.count)} (%${Math.round(frac * 100)})`;
+      li.append(dot, label, val);
+      legend.append(li);
+    });
+  }
+
+  function formatLoginMethod(u) {
+    const hasPw = Boolean(u.has_password);
+    const hasGoogle = Boolean(u.google_bagli);
+    if (hasPw && hasGoogle) return 'Şifre + Google';
+    if (hasGoogle) return 'Google';
+    if (hasPw) return 'Şifre';
+    return '—';
+  }
+
   async function fetchAdminUsers() {
     const uBody = $('admin-users-rows');
     if (!uBody || currentUser?.sistem_yetkisi !== 'yonetici') return;
@@ -657,6 +739,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
           u.eposta || '—',
           USER_TYPE_LABELS[u.kullanici_turu] || u.kullanici_turu,
           ROLE_LABELS[u.sistem_yetkisi] || u.sistem_yetkisi,
+          formatLoginMethod(u),
           new Date(u.olusturulma_tarihi).toLocaleString('tr-TR'),
         ]) {
           const td = document.createElement('td');
@@ -772,6 +855,8 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     $('admin-users-rows')?.replaceChildren();
     $('admin-model-rows')?.replaceChildren();
     $('admin-analyses-rows')?.replaceChildren();
+    renderAdminDonut('admin-chart-types-svg', 'admin-chart-types-legend', 'admin-chart-types-total', [], USER_TYPE_LABELS);
+    renderAdminDonut('admin-chart-roles-svg', 'admin-chart-roles-legend', 'admin-chart-roles-total', [], ROLE_LABELS);
     showMsg('admin-status', '');
   }
 
@@ -827,6 +912,21 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
           ? ds.names.join(' · ')
           : 'scripts/setup-datasets.py çalıştırılmalı.';
       }
+
+      renderAdminDonut(
+        'admin-chart-types-svg',
+        'admin-chart-types-legend',
+        'admin-chart-types-total',
+        (d.userTypeStats || []).map(r => ({ key: r.kullanici_turu, count: r.sayi })),
+        USER_TYPE_LABELS
+      );
+      renderAdminDonut(
+        'admin-chart-roles-svg',
+        'admin-chart-roles-legend',
+        'admin-chart-roles-total',
+        (d.roleStats || []).map(r => ({ key: r.sistem_yetkisi, count: r.sayi })),
+        ROLE_LABELS
+      );
 
       const mBody = $('admin-model-rows');
       mBody?.replaceChildren();

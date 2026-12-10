@@ -1,6 +1,6 @@
-# Hasta Sesi — AI-Powered Cell Analysis Laboratory
+# HücreLab AI V2.0 — AI-Powered Cell Analysis Laboratory
 
-[![Version](https://img.shields.io/badge/version-v1.0.0%20Baseline-155e56?style=flat-square)](#v10-baseline-ve-planlanan-v20-yol-haritası)
+[![Version](https://img.shields.io/badge/version-v2.0.0%20(develop%2Fv2)-2563eb?style=flat-square)](#v10-baseline-ve-planlanan-v20-yol-haritası)
 [![CellposeDINO](https://img.shields.io/badge/Model-CellposeDINO%20ViT--B-2e7d6f?style=flat-square)](#cellposedino-model-mimarisi-ve-çalışma-mantığı)
 [![PyTorch CUDA](https://img.shields.io/badge/PyTorch-2.11.0%2Bcu128-ee4c2c?style=flat-square&logo=pytorch&logoColor=white)](#kullanılan-teknolojiler)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=flat-square&logo=fastapi&logoColor=white)](#kullanılan-teknolojiler)
@@ -9,17 +9,17 @@
 [![Three.js](https://img.shields.io/badge/Three.js-0.170.0%20%7C%20WebGL-000000?style=flat-square&logo=three.js&logoColor=white)](#nabız-3d-dijital-asistan)
 [![Gemini API](https://img.shields.io/badge/Gemini-Interactions%20API-4285f4?style=flat-square&logo=googlegemini&logoColor=white)](#opsiyonel-gemini-ve-google-oauth-yapılandırması)
 
-> **Önemli Kapsam Uyarısı:** Hasta Sesi V1.0.0, önceden eğitilmiş **CellposeDINO ViT-B (`cpdino-vitb`)** ağırlıklarının sıfırdan eğitilmeden ve değiştirilmeden web arayüzüne entegre edildiği bir **eğitim ve araştırma prototipidir**. Hücre türü veya kanser sınıflandırması yapmaz; **tıbbi teşhis, tedavi veya klinik karar desteği sağlamaz.**
+> **Önemli Kapsam Uyarısı:** HücreLab AI V2.0 (V1.0.0 *Hasta Sesi* temelinden geliştirilmiştir), önceden eğitilmiş **CellposeDINO ViT-B (`cpdino-vitb`)** ağırlıklarının sıfırdan eğitilmeden ve değiştirilmeden web arayüzüne entegre edildiği bir **eğitim ve araştırma platformudur**. Hücre türü veya kanser sınıflandırması yapmaz; **tıbbi teşhis, tedavi veya klinik karar desteği sağlamaz.**
 
 ---
 
 ## Projenin Amacı ve Kapsamı
 
-**Hasta Sesi**, 2D mikroskop görüntülerindeki hücreleri yapay zekâ destekli örnek segmentasyonu (*instance segmentation*) ile ayrı ayrı işaretleyen, sayan, kaplama ve alan istatistiklerini hesaplayan full-stack bir web uygulamasıdır.
+**HücreLab AI**, 2D mikroskop görüntülerindeki hücreleri yapay zekâ destekli örnek segmentasyonu (*instance segmentation*) ile ayrı ayrı işaretleyen, sayan, kaplama ve alan istatistiklerini hesaplayan full-stack bir web uygulamasıdır.
 
-- **V1.0 Baseline:** Mevcut kararlı sürüm; upstream `MouseLand/cellpose` 4.2.1.1 ve `DINOv3 ViT-B` tabanlı orijinal `cpdino-vitb` ağırlıkları üzerinde çalışan tam yığın (HTML/CSS/ES Modules + Express 5 + PostgreSQL + FastAPI CUDA) web entegrasyonudur.
-- **V2.0 (Planlanan):** Eğitim/veri lisansları ve bağımsız veri ayrımları doğrulandıktan sonra denenmesi planlanan model iyileştirmeleri (TTA, LoRA/adapters, domain adaptation, quantization) **henüz uygulanmamıştır**.
-- **Geriye Uyumluluk:** Önceki hastane değerlendirme ekranları ve API uçları yeni proje kapsamında menüden gizlenmiş ve varsayılan olarak kapatılmıştır (`ENABLE_LEGACY_API=false`).
+- **V1.0.0 Baseline (`main` / `v1.0.0`):** Upstream `MouseLand/cellpose` 4.2.1.1 ve `DINOv3 ViT-B` tabanlı orijinal `cpdino-vitb` ağırlıkları üzerinde çalışan ilk kararlı tam yığın web entegrasyonu.
+- **V2.0 Platform (`develop/v2` — Güncel):** HücreLab AI kimliği, Türkçe PostgreSQL şeması (`hucrelab_ai`), oturum zorunluluğu, BBBC009v1 (5 görüntü) ve BBBC039v1 (200 görüntü) veri seti entegrasyonu, profil fotoğrafı ve Google OAuth hesap bağlama, CSV/XLSX dışa aktarma, kompakt Admin Paneli ve isteğe bağlı tek-origin güvenli internet erişimi (`127.0.0.1:8080` + izole `hucrelab_ai_public` + ngrok `--inspect=false`). Model ağırlıkları ve `inference.py` değiştirilmemiştir.
+- **Gelecek Model Çalışmaları (Henüz Uygulanmadı):** TTA, LoRA/adapters, domain adaptation ve quantization gibi model eğitimi/iyileştirmeleri bu sürümde uygulanmamıştır.
 
 ---
 
@@ -206,7 +206,7 @@ Hasta_Sesi/
 ├── frontend/             # HTML/CSS/JS, Aurora, Nabız (Three.js 0.170.0), örnek görsel
 ├── scripts/              # Windows PowerShell KURULUM, START, STATUS, STOP betikleri
 ├── tests/                # İzole test DB korumalı API ve tarayıcı testleri
-├── KURULUM.bat / BASLAT.bat / KAPAT.bat  # Tek tıkla Windows kurulum ve servis yönetimi
+├── KURULUM.bat / BASLAT_YEREL.bat / BASLAT_INTERNET.bat / DURDUR.bat / DURUM.bat  # Tek tıkla Windows kurulum ve servis yönetimi
 ├── KURULUM.md            # Ayrıntılı kurulum kılavuzu
 └── THIRD_PARTY_NOTICES.md # Üçüncü taraf kütüphane, model ve varlık lisans notları
 ```
@@ -224,12 +224,13 @@ Hasta_Sesi/
 
 ## Windows Kurulum ve Başlatma
 
-Ayrıntılı adımlar için [KURULUM.md](KURULUM.md) belgesine bakın. Proje kökündeki üç `.bat` dosyası tüm kurulum ve servis yaşam döngüsünü yönetir:
+Ayrıntılı adımlar için [KURULUM.md](KURULUM.md) belgesine bakın. Proje kökündeki `.bat` dosyaları tüm kurulum ve servis yaşam döngüsünü yönetir:
 
 1. **`KURULUM.bat`** (`scripts/KURULUM.ps1`): Node.js, Python, Git, PostgreSQL ve NVIDIA CUDA durumunu kontrol eder; eksik bağımlılıkları onayınızla kurar, `.local/services.config.json` ve `backend/.env` şablonunu hazırlar, yerel taşınabilir PostgreSQL kullanılıyorsa veritabanını otomatik başlatıp şemayı kurar (mevcut sistem PostgreSQL'i kullanılıyorsa `backend/.env` içindeki `DATABASE_URL` rol/parola bilgisinin güncellenmesi gerekir).
-2. **`BASLAT.bat`** (`scripts/START.ps1`): PostgreSQL (`5432`), Express (`3000`), FastAPI AI (`8001`) ve Frontend (`5500`) servislerini görünür konsol pencereleri açmadan arka planda başlatır, sağlık kontrollerini doğrular ve `http://127.0.0.1:5500/index.html` adresini tarayıcıda açar.
-3. **`KAPAT.bat`** (`scripts/STOP.ps1`): Yalnızca Hasta Sesi'ne ait çalışan servisleri güvenli şekilde durdurur.
-4. **Durum Kontrolü:** `.\scripts\STATUS.ps1` tüm servislerin canlı durumunu raporlar. Servis logları `.local/logs/` altında tutulur.
+2. **`BASLAT_YEREL.bat`** (`scripts/START.ps1`): PostgreSQL (`5432`), Express (`3000`), FastAPI AI (`8001`) ve Frontend (`5500`) servislerini görünür konsol pencereleri açmadan arka planda başlatır, sağlık kontrollerini doğrular ve `http://127.0.0.1:5500/index.html` adresini tarayıcıda açar.
+3. **`BASLAT_INTERNET.bat`** (`scripts/START_PUBLIC.ps1`): İsteğe bağlı internet (public) modu için PostgreSQL (`5432`), FastAPI AI (`8001`) ve tek-origin Public Gateway (`127.0.0.1:8080`, izole `hucrelab_ai_public`) başlatır; tüm sağlık/güvenlik kontrolleri geçerse ngrok HTTPS tünelini (`--inspect=false`) açar ([docs/12-public-erisim.md](docs/12-public-erisim.md)).
+4. **`DURDUR.bat`** (`scripts/STOP.ps1`): Önce varsa ngrok tünelini, ardından yalnızca projeye ait çalışan servisleri güvenli şekilde durdurur.
+5. **`DURUM.bat`** (`scripts/STATUS.ps1`): Tüm yerel servislerin, Public Gateway'in ve ngrok tünelinin canlı durumunu raporlar. Servis logları `.local/logs/` altında tutulur.
 
 > **Yerel Ders Demosu Admin Girişi:** `backend/.env` içinde `SEED_DEMO_ADMIN=true` (`NODE_ENV != production`) etkinse `admin` / `1234` hesabı oluşturulur. İnternete açık ortamda bu seçenek kesinlikle kapatılmalıdır.
 
