@@ -254,6 +254,109 @@ export function initHomeDashboard(apiBase, { getCurrentUser } = {}) {
     setSplit(50);
   }
 
+  // 1b. "Nabız nedir?" kartı etkileşimli 4 pozlu sürükleme/dokunma galerisi (otomatik geçiş yok)
+  const nabizStage = $('home-nabiz-stage');
+  const nabizImg = $('home-nabiz-ref-img');
+  const nabizPrev = $('home-nabiz-prev');
+  const nabizNext = $('home-nabiz-next');
+  const nabizCounter = $('home-nabiz-counter');
+
+  if (nabizStage && nabizImg) {
+    const NABIZ_POSES = [
+      { src: 'assets/nabiz/nabiz-pose-1.webp', alt: 'Nabız 3B rehber maskotu — 1. poz: karşılayan gülümseme' },
+      { src: 'assets/nabiz/nabiz-pose-2.webp', alt: 'Nabız 3B rehber maskotu — 2. poz: selam veren duruş' },
+      { src: 'assets/nabiz/nabiz-pose-3.webp', alt: 'Nabız 3B rehber maskotu — 3. poz: neşeli yürüyüş' },
+      { src: 'assets/nabiz/nabiz-pose-4.webp', alt: 'Nabız 3B rehber maskotu — 4. poz: bilgisayarla çalışma' },
+    ];
+    let poseIndex = 0;
+
+    function setNabizPose(index) {
+      const total = NABIZ_POSES.length;
+      poseIndex = ((index % total) + total) % total;
+      const pose = NABIZ_POSES[poseIndex];
+      nabizImg.src = pose.src;
+      nabizImg.alt = pose.alt;
+      if (nabizCounter) nabizCounter.textContent = `${poseIndex + 1}/${total}`;
+    }
+
+    // Komşu pozları hafifçe ön yükle (anlık geçiş için)
+    for (let i = 1; i < NABIZ_POSES.length; i++) {
+      const pre = new Image();
+      pre.src = NABIZ_POSES[i].src;
+    }
+
+    nabizPrev?.addEventListener('click', () => setNabizPose(poseIndex - 1));
+    nabizNext?.addEventListener('click', () => setNabizPose(poseIndex + 1));
+
+    nabizStage.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        setNabizPose(poseIndex - 1);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        setNabizPose(poseIndex + 1);
+      }
+    });
+
+    const SWIPE_THRESHOLD = 36;
+    let activePointerId = null;
+    let startX = 0;
+    let startY = 0;
+    let lastDx = 0;
+    let lastDy = 0;
+
+    nabizStage.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      activePointerId = e.pointerId;
+      startX = e.clientX;
+      startY = e.clientY;
+      lastDx = 0;
+      lastDy = 0;
+      nabizStage.classList.add('is-dragging');
+      nabizStage.setPointerCapture?.(e.pointerId);
+    });
+
+    nabizStage.addEventListener('pointermove', e => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      lastDx = e.clientX - startX;
+      lastDy = e.clientY - startY;
+      if (!reducedMotionQuery.matches && Math.abs(lastDx) > 6 && Math.abs(lastDx) >= Math.abs(lastDy)) {
+        const clamped = Math.max(-42, Math.min(42, lastDx * 0.45));
+        nabizImg.style.transform = `translateX(${Math.round(clamped)}px)`;
+      }
+    });
+
+    const resetNabizDrag = e => {
+      activePointerId = null;
+      nabizStage.classList.remove('is-dragging');
+      nabizImg.style.transform = '';
+      if (e && nabizStage.hasPointerCapture?.(e.pointerId)) {
+        nabizStage.releasePointerCapture(e.pointerId);
+      }
+    };
+
+    const finishNabizDrag = e => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      resetNabizDrag(e);
+      if (Math.abs(dx) >= SWIPE_THRESHOLD && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0) setNabizPose(poseIndex + 1);
+        else setNabizPose(poseIndex - 1);
+      }
+    };
+
+    const cancelNabizDrag = e => {
+      if (activePointerId === null || e.pointerId !== activePointerId) return;
+      resetNabizDrag(e);
+    };
+
+    nabizStage.addEventListener('pointerup', finishNabizDrag);
+    nabizStage.addEventListener('pointercancel', cancelNabizDrag);
+
+    setNabizPose(0);
+  }
+
   // 2. Kişiselleştirilmiş başlık, kullanıcı bazlı istatistikler ve FastAPI durumu
   function updateHeroUser() {
     const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;

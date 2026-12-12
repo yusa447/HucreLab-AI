@@ -101,7 +101,7 @@
           <p class="eyebrow">HÜCRELAB AI · ARAŞTIRMA ÇALIŞMA ALANI</p>
           <span id="home-user-type-badge" class="home-user-badge">Oturum Açıldı</span>
         </div>
-        <h1 id="home-title" tabindex="-1">HücreLab AI’ya hoş geldiniz</h1>
+        <h1 id="home-title" class="typography-xxl" tabindex="-1">HücreLab AI’ya hoş geldiniz</h1>
         <p class="hero-intro">Mikroskop görüntülerini CellposeDINO V1.0 Baseline modeliyle analiz edin, kendi sayısal istatistiklerinizi takip edin ve segmentasyon sonuçlarını anında inceleyin.</p>
         <div class="hero-actions">
           <a id="home-find-hospital" class="btn-link primary-link" href="#/hucre-analizi">Yeni Hücre Analizi Başlat</a>
@@ -109,159 +109,6 @@
           <a id="home-evaluate" class="btn-link secondary-link" href="#/veri-setleri/performans">Model Performans Özeti</a>
         </div>
       </header>
-
-      <!-- Kullanıcı Bazlı Canlı PostgreSQL + FastAPI KPI Kartları -->
-      <section class="home-kpi-grid" aria-label="Canlı kullanıcı analiz özetleri">
-        <article class="home-kpi-card spotlight-card">
-          <div class="home-kpi-head">
-            <span class="home-kpi-label">Toplam Analizim</span>
-            <span class="home-data-tag is-live">Canlı Veri</span>
-          </div>
-          <strong id="home-kpi-analyses" class="home-kpi-value">—</strong>
-          <p class="home-kpi-sub">Yalnızca hesabınıza ait PostgreSQL kayıtları</p>
-        </article>
-        <article class="home-kpi-card spotlight-card">
-          <div class="home-kpi-head">
-            <span class="home-kpi-label">Tespit Edilen Hücre</span>
-            <span class="home-data-tag is-live">Canlı Veri</span>
-          </div>
-          <strong id="home-kpi-cells" class="home-kpi-value">—</strong>
-          <p class="home-kpi-sub">Kendi analizlerinizin toplamı</p>
-        </article>
-        <article class="home-kpi-card spotlight-card">
-          <div class="home-kpi-head">
-            <span class="home-kpi-label">Ortalama Çıkarım Süresi</span>
-            <span class="home-data-tag is-live">Canlı Veri</span>
-          </div>
-          <strong id="home-kpi-avg-time" class="home-kpi-value">—</strong>
-          <p class="home-kpi-sub">Canlı analiz başına ortalama süre</p>
-        </article>
-        <article class="home-kpi-card spotlight-card home-device-card">
-          <div class="home-kpi-head">
-            <span class="home-kpi-label">Model ve Cihaz Durumu</span>
-            <span class="home-data-tag is-live">Canlı Servis</span>
-          </div>
-          <strong id="home-kpi-device" class="home-kpi-value home-device-name">Kontrol ediliyor…</strong>
-          <p id="home-kpi-hw-meta" class="home-kpi-sub">Donanım bilgisi algılanıyor…</p>
-          <span id="home-kpi-model-badge" class="home-status-pill">FastAPI bekleniyor</span>
-        </article>
-      </section>
-
-      <!-- Orijinal / Segmentasyon Karşılaştırması + (Sağ Sütun: Son Analizlerim + CPU/GPU Referans Benchmark) -->
-      <div class="home-main-grid">
-        <section class="panel home-compare-card" aria-labelledby="compare-heading">
-          <div class="home-card-head">
-            <div>
-              <p class="eyebrow">ETKİLEŞİMLİ ÖNİZLEME · GERÇEK ÇIKTI</p>
-              <h2 id="compare-heading">Orijinal ve Segmentasyon Karşılaştırması</h2>
-            </div>
-            <a class="home-card-link" href="#/hucre-analizi">Kendi Görüntünü Analiz Et →</a>
-          </div>
-          <div id="home-compare-stage" class="home-compare-stage">
-            <img class="home-compare-img" src="assets/cell/example.webp" alt="Orijinal Cellpose örnek #9 mikroskop görüntüsü" width="704" height="520">
-            <img id="home-compare-overlay" class="home-compare-img home-compare-overlay" src="assets/cell/example-overlay.png" alt="CellposeDINO gerçek segmentasyon maskesi çıktısı" width="704" height="520">
-            <div id="home-compare-divider" class="home-compare-divider" aria-hidden="true">
-              <span class="home-compare-handle">↔</span>
-            </div>
-            <span class="home-compare-badge is-left">CellposeDINO Maske</span>
-            <span class="home-compare-badge is-right">Orijinal Görüntü</span>
-          </div>
-          <div class="home-compare-control">
-            <label for="home-compare-range">Karşılaştırma konumu (<span id="home-compare-pct">%50</span>)</label>
-            <input id="home-compare-range" type="range" min="0" max="100" value="50" aria-label="Orijinal ve segmentasyon görüntüsü karşılaştırma kaydırıcısı">
-          </div>
-          <p class="home-compare-caption">İzinli resmî Cellpose örnek #9 (704×520 px) ve yerel RTX 3050 üzerinde <strong>cpdino-vitb</strong> ile üretilmiş gerçek segmentasyon çıktısı (122 tespit).</p>
-        </section>
-
-        <div class="home-right-stack">
-          <section class="panel home-recent-card" aria-labelledby="recent-heading">
-            <div class="home-card-head">
-              <div>
-                <p class="eyebrow">CANLI ANALİZ KAYITLARIM · POSTGRESQL</p>
-                <h2 id="recent-heading">Son Analizlerim</h2>
-              </div>
-              <a class="home-card-link" href="#/analiz-gecmisi">Tümünü Gör →</a>
-            </div>
-            <p id="home-recent-status" class="muted" role="status">Analizleriniz yükleniyor…</p>
-            <ul id="home-recent-list" class="home-recent-list" hidden></ul>
-            <div id="home-recent-empty" class="home-empty-state" hidden>
-              <strong>Henüz canlı analiz kaydınız bulunmuyor.</strong>
-              <p>İlk mikroskop görüntünüzü yükleyip CellposeDINO ile analiz ettiğinizde sonuçlarınız burada listelenir.</p>
-              <a class="btn-link primary-link" href="#/hucre-analizi">İlk Analizi Başlat</a>
-            </div>
-          </section>
-
-          <section class="panel home-benchmark-card" aria-labelledby="bench-heading">
-            <div class="home-card-head">
-              <div>
-                <p class="eyebrow">SABİT REFERANS BENCHMARK · V1.0 BASELINE</p>
-                <h2 id="bench-heading">CPU / GPU Hız Karşılaştırması</h2>
-              </div>
-              <a class="home-card-link" href="#/veri-setleri/performans">Detaylı Rapor →</a>
-            </div>
-
-            <div class="home-speed-chart" role="img" aria-label="CellposeDINO örnek #9 çıkarım süresi grafiği: RTX 3050 2,137 saniye, CPU 12,046 saniye, yaklaşık 5,6 kat hızlanma">
-              <div class="home-speed-row">
-                <div class="home-speed-meta">
-                  <span>RTX 3050 (4 GB VRAM)</span>
-                  <strong>2,137 sn · ~5,6× hızlı</strong>
-                </div>
-                <div class="home-speed-track">
-                  <div class="home-speed-fill is-gpu" style="width:17.7%"></div>
-                </div>
-              </div>
-              <div class="home-speed-row">
-                <div class="home-speed-meta">
-                  <span>CPU (Referans)</span>
-                  <strong>12,046 sn · 1,0×</strong>
-                </div>
-                <div class="home-speed-track">
-                  <div class="home-speed-fill is-cpu" style="width:100%"></div>
-                </div>
-              </div>
-            </div>
-
-            <div class="home-bench-mini">
-              <div><span>Foreground Dice</span><strong>%95,95</strong></div>
-              <div><span>AP@0,50</span><strong>%93,75</strong></div>
-              <div><span>Tespit (Örnek #9)</span><strong>123 / 125</strong></div>
-            </div>
-            <p class="home-bench-note">Sabit referans ölçümüdür (resmî örnek #9, 520×704 px); canlı analiz kayıtlarınızdan ayrıdır ve tüm veri setinin veya klinik başarının ölçüsü değildir.</p>
-          </section>
-        </div>
-      </div>
-
-      <!-- Görselli Bilimsel Veri Setleri & (Yönetici) Araştırma Laboratuvarları Kartları -->
-      <section id="home-explore-grid" class="home-explore-grid is-single" aria-label="Bilimsel veri setleri ve yönetim bağlantıları">
-        <a id="home-datasets-card" class="home-explore-card spotlight-card" href="#/veri-setleri">
-          <div class="home-explore-media">
-            <img src="assets/cell/example.webp" alt="Cellpose örnek mikroskop görüntüsü" loading="lazy" width="704" height="520">
-            <span class="home-explore-pill">205 Gerçek Görüntü</span>
-          </div>
-          <div class="home-explore-body">
-            <div>
-              <p class="eyebrow">BİLİMSEL VERİ SETLERİ</p>
-              <h3>Veri Setleri ve Performans</h3>
-              <p>CC0 lisanslı BBBC009v1 ve BBBC039v1 mikroskop görüntülerini, kayan önizlemeleri ve doğrulanmış Model Performans Özetini inceleyin.</p>
-            </div>
-            <span class="home-explore-cta">Veri Setlerini Aç →</span>
-          </div>
-        </a>
-        <a id="home-admin-labs-card" class="home-explore-card spotlight-card" href="#/admin/laboratuvarlar" hidden>
-          <div class="home-explore-media">
-            <img src="assets/cell/example-overlay.png" alt="CellposeDINO renkli hücre segmentasyonu önizlemesi" loading="lazy" width="704" height="520">
-            <span class="home-explore-pill">Yönetici · PostgreSQL</span>
-          </div>
-          <div class="home-explore-body">
-            <div>
-              <p class="eyebrow">YÖNETİCİ KAYITLARI</p>
-              <h3>Araştırma Laboratuvarları</h3>
-              <p>PostgreSQL’den beslenen kurmaca eğitim laboratuvarı kayıtlarını (metin, sayı, tarih, görsel, adres, telefon) Admin Paneli’nde yönetin.</p>
-            </div>
-            <span class="home-explore-cta">Admin Laboratuvar Yönetimine Git →</span>
-          </div>
-        </a>
-      </section>
 
       <!-- Modernleştirilmiş Özellikler Carousel'i -->
       <section id="home-carousel" class="panel home-carousel spotlight-card" aria-roledescription="carousel" aria-labelledby="features-heading">
@@ -348,11 +195,11 @@
               <hr class="heading-rule">
               <p>Aşağıdaki örnek mikroskop görüntüsünün <strong>sol</strong> (Hücre Analizi), <strong>orta</strong> (Analiz Geçmişi) ve <strong>sağ</strong> (Veri Setleri ve Performans) bölgelerine tıklayarak ilgili ekranlara doğrudan geçebilirsiniz.</p>
               <div class="map-wrap">
-                <img src="assets/cell/example.webp" alt="Bölgeli mikroskop gezinme haritası" width="704" height="520" usemap="#cellpose-regions-map">
+                <img id="cellpose-regions-img" src="assets/cell/example.webp" alt="Bölgeli mikroskop gezinme haritası" width="704" height="520" usemap="#cellpose-regions-map">
                 <map name="cellpose-regions-map">
-                  <area shape="rect" coords="0,0,235,520" href="#/hucre-analizi" alt="Hücre Analizi ekranına git" title="Sol bölge: Hücre Analizi">
-                  <area shape="rect" coords="236,0,470,520" href="#/analiz-gecmisi" alt="Analiz Geçmişi ekranına git" title="Orta bölge: Analiz Geçmişi">
-                  <area shape="rect" coords="471,0,704,520" href="#/veri-setleri/performans" alt="Veri Setleri ve Model Performans Özeti bölümüne git" title="Sağ bölge: Veri Setleri ve Model Performans Özeti">
+                  <area shape="rect" coords="0,0,235,520" data-base-coords="0,0,235,520" href="#/hucre-analizi" alt="Hücre Analizi ekranına git" title="Sol bölge: Hücre Analizi">
+                  <area shape="rect" coords="236,0,470,520" data-base-coords="236,0,470,520" href="#/analiz-gecmisi" alt="Analiz Geçmişi ekranına git" title="Orta bölge: Analiz Geçmişi">
+                  <area shape="rect" coords="471,0,704,520" data-base-coords="471,0,704,520" href="#/veri-setleri/performans" alt="Veri Setleri ve Model Performans Özeti bölümüne git" title="Sağ bölge: Veri Setleri ve Model Performans Özeti">
                 </map>
               </div>
             </section>
@@ -364,6 +211,246 @@
             </section>
           </div>
         </details>
+      </section>
+
+      <!-- Sol Sütun (Orijinal / Segmentasyon Karşılaştırması + Nabız Tanıtım Kartı) + Sağ Sütun (Son Analizlerim + CPU/GPU Referans Benchmark + Bilgi Paneli) -->
+      <div class="home-main-grid">
+        <div class="home-left-stack">
+          <section class="panel home-compare-card" aria-labelledby="compare-heading">
+            <div class="home-card-head">
+              <div>
+                <p class="eyebrow">ETKİLEŞİMLİ ÖNİZLEME · GERÇEK ÇIKTI</p>
+                <h2 id="compare-heading">Orijinal ve Segmentasyon Karşılaştırması</h2>
+              </div>
+              <a class="home-card-link" href="#/hucre-analizi">Kendi Görüntünü Analiz Et →</a>
+            </div>
+            <div id="home-compare-stage" class="home-compare-stage">
+              <img class="home-compare-img" src="assets/cell/example.webp" alt="Orijinal Cellpose örnek #9 mikroskop görüntüsü" width="704" height="520">
+              <img id="home-compare-overlay" class="home-compare-img home-compare-overlay" src="assets/cell/example-overlay.png" alt="CellposeDINO gerçek segmentasyon maskesi çıktısı" width="704" height="520">
+              <div id="home-compare-divider" class="home-compare-divider" aria-hidden="true">
+                <span class="home-compare-handle">↔</span>
+              </div>
+              <span class="home-compare-badge is-left">CellposeDINO Maske</span>
+              <span class="home-compare-badge is-right">Orijinal Görüntü</span>
+            </div>
+            <div class="home-compare-control">
+              <label for="home-compare-range">Karşılaştırma konumu (<span id="home-compare-pct">%50</span>)</label>
+              <input id="home-compare-range" type="range" min="0" max="100" value="50" aria-label="Orijinal ve segmentasyon görüntüsü karşılaştırma kaydırıcısı">
+            </div>
+            <p class="home-compare-caption">İzinli resmî Cellpose örnek #9 (704×520 px) ve yerel RTX 3050 üzerinde <strong>cpdino-vitb</strong> ile üretilmiş gerçek segmentasyon çıktısı (122 tespit).</p>
+          </section>
+
+          <section id="home-nabiz-card" class="panel home-nabiz-card" aria-labelledby="home-nabiz-heading">
+            <div id="home-nabiz-stage" class="home-nabiz-media" tabindex="0" role="region" aria-roledescription="galeri" aria-label="Nabız 3B maskot pozları — sola veya sağa sürükleyin">
+              <div class="home-nabiz-viewport">
+                <img id="home-nabiz-ref-img" class="home-nabiz-ref-img" src="assets/nabiz/nabiz-pose-1.webp" alt="Nabız 3B rehber maskotu — 1. poz: karşılayan gülümseme" width="503" height="499" draggable="false" loading="lazy">
+              </div>
+            </div>
+            <div class="home-nabiz-controls" role="group" aria-label="Nabız poz kontrolleri">
+              <button id="home-nabiz-prev" class="carousel-btn home-nabiz-btn" type="button" aria-label="Önceki Nabız pozu">← Önceki</button>
+              <span id="home-nabiz-counter" class="home-nabiz-counter" aria-live="polite">1/4</span>
+              <button id="home-nabiz-next" class="carousel-btn home-nabiz-btn" type="button" aria-label="Sonraki Nabız pozu">Sonraki →</button>
+            </div>
+            <div class="home-nabiz-body">
+              <h2 id="home-nabiz-heading">Nabız nedir?</h2>
+              <p class="home-nabiz-desc">Nabız, HücreLab AI’ın etkileşimli 3B rehber maskotu. Sağ alttaki Nabız’a tıklayarak bulunduğun sayfanın ne işe yaradığını ve hangi işlemleri yapabileceğini öğrenebilirsin.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="home-right-stack">
+          <section class="panel home-recent-card" aria-labelledby="recent-heading">
+            <div class="home-card-head">
+              <div>
+                <p class="eyebrow">CANLI ANALİZ KAYITLARIM · POSTGRESQL</p>
+                <h2 id="recent-heading">Son Analizlerim</h2>
+              </div>
+              <a class="home-card-link" href="#/analiz-gecmisi">Tümünü Gör →</a>
+            </div>
+            <p id="home-recent-status" class="muted" role="status">Analizleriniz yükleniyor…</p>
+            <ul id="home-recent-list" class="home-recent-list" hidden></ul>
+            <div id="home-recent-empty" class="home-empty-state" hidden>
+              <strong>Henüz canlı analiz kaydınız bulunmuyor.</strong>
+              <p>İlk mikroskop görüntünüzü yükleyip CellposeDINO ile analiz ettiğinizde sonuçlarınız burada listelenir.</p>
+              <a class="btn-link primary-link" href="#/hucre-analizi">İlk Analizi Başlat</a>
+            </div>
+          </section>
+
+          <section class="panel home-benchmark-card" aria-labelledby="bench-heading">
+            <div class="home-card-head">
+              <div>
+                <p class="eyebrow">SABİT REFERANS BENCHMARK · V1.0 BASELINE</p>
+                <h2 id="bench-heading">CPU / GPU Hız Karşılaştırması</h2>
+              </div>
+              <a class="home-card-link" href="#/veri-setleri/performans">Detaylı Rapor →</a>
+            </div>
+
+            <div class="home-speed-chart" role="img" aria-label="CellposeDINO örnek #9 çıkarım süresi grafiği: RTX 3050 2,137 saniye, CPU 12,046 saniye, yaklaşık 5,6 kat hızlanma">
+              <div class="home-speed-row">
+                <div class="home-speed-meta">
+                  <span>RTX 3050 (4 GB VRAM)</span>
+                  <strong>2,137 sn · ~5,6× hızlı</strong>
+                </div>
+                <div class="home-speed-track">
+                  <div class="home-speed-fill is-gpu" style="width:17.7%"></div>
+                </div>
+              </div>
+              <div class="home-speed-row">
+                <div class="home-speed-meta">
+                  <span>CPU (Referans)</span>
+                  <strong>12,046 sn · 1,0×</strong>
+                </div>
+                <div class="home-speed-track">
+                  <div class="home-speed-fill is-cpu" style="width:100%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="home-bench-mini">
+              <div><span>Foreground Dice</span><strong>%95,95</strong></div>
+              <div><span>AP@0,50</span><strong>%93,75</strong></div>
+              <div><span>Tespit (Örnek #9)</span><strong>123 / 125</strong></div>
+            </div>
+            <p class="home-bench-note">Sabit referans ölçümüdür (resmî örnek #9, 520×704 px); canlı analiz kayıtlarınızdan ayrıdır ve tüm veri setinin veya klinik başarının ölçüsü değildir.</p>
+          </section>
+
+          <aside id="home-info-aside" class="panel home-info-aside lab-side-panel" aria-labelledby="home-aside-heading">
+            <p class="eyebrow">PLATFORM BİLGİ PANELİ</p>
+            <h2 id="home-aside-heading">CellposeDINO Hakkında</h2>
+            <hr class="heading-rule">
+            <p><strong>CellposeDINO (cpdino-vitb)</strong>, DINOv3 ViT-B görsel omurgasını Cellpose akış tahminiyle birleştiren önceden eğitilmiş bir 2D hücre segmentasyon modelidir. Ağırlıkları değiştirilmeden yalnızca çıkarım (inference) amacıyla çalıştırılır.</p>
+            <p>Platform; PNG, JPEG, WEBP ve tek kare 2D TIFF mikroskop görüntülerini (en fazla 5 MB ve 4 MP) destekler. CC0 lisanslı BBBC009v1 (DIC) ve BBBC039v1 (floresan çekirdek) veri setleriyle doğrudan örnek analiz yapılabilir.</p>
+            <p>Bu uygulama akademik eğitim ve laboratuvar araştırmaları için geliştirilmiştir; tıbbi teşhis, klinik karar desteği veya kanser sınıflandırması sağlamaz.</p>
+            <p class="typography-xxs home-aside-micro">HücreLab AI V2.0.1 · Önceden eğitilmiş baseline çıkarım prototipi · Anonim mikroskopi görüntüleri için tasarlanmıştır.</p>
+          </aside>
+        </div>
+      </div>
+
+      <!-- Görselli Bilimsel Veri Setleri & (Yönetici) Araştırma Laboratuvarları Kartları -->
+      <section id="home-explore-grid" class="home-explore-grid is-single" aria-label="Bilimsel veri setleri ve yönetim bağlantıları">
+        <a id="home-datasets-card" class="home-explore-card spotlight-card" href="#/veri-setleri">
+          <div class="home-explore-media">
+            <img src="assets/cell/example.webp" alt="Cellpose örnek mikroskop görüntüsü" loading="lazy" width="704" height="520">
+            <span class="home-explore-pill">205 Gerçek Görüntü</span>
+          </div>
+          <div class="home-explore-body">
+            <div>
+              <p class="eyebrow">BİLİMSEL VERİ SETLERİ</p>
+              <h3>Veri Setleri ve Performans</h3>
+              <p>CC0 lisanslı BBBC009v1 ve BBBC039v1 mikroskop görüntülerini, kayan önizlemeleri ve doğrulanmış Model Performans Özetini inceleyin.</p>
+            </div>
+            <span class="home-explore-cta">Veri Setlerini Aç →</span>
+          </div>
+        </a>
+        <a id="home-admin-labs-card" class="home-explore-card spotlight-card" href="#/admin/laboratuvarlar" hidden>
+          <div class="home-explore-media">
+            <img src="assets/cell/example-overlay.png" alt="CellposeDINO renkli hücre segmentasyonu önizlemesi" loading="lazy" width="704" height="520">
+            <span class="home-explore-pill">Yönetici · PostgreSQL</span>
+          </div>
+          <div class="home-explore-body">
+            <div>
+              <p class="eyebrow">YÖNETİCİ KAYITLARI</p>
+              <h3>Araştırma Laboratuvarları</h3>
+              <p>PostgreSQL’den beslenen kurmaca eğitim laboratuvarı kayıtlarını (metin, sayı, tarih, görsel, adres, telefon) Admin Paneli’nde yönetin.</p>
+            </div>
+            <span class="home-explore-cta">Admin Laboratuvar Yönetimine Git →</span>
+          </div>
+        </a>
+      </section>
+
+      <!-- Normal Kullanıcılara Açık Salt Okunur Laboratuvar Bilgileri Formu (PostgreSQL 6 Veri Tipi) -->
+      <section id="home-lab-directory" class="panel home-lab-directory" aria-labelledby="user-lab-heading">
+        <div class="home-card-head">
+          <div>
+            <p class="eyebrow">EĞİTİM LABORATUVARLARI · POSTGRESQL SALT OKUNUR FORM</p>
+            <h2 id="user-lab-heading">Laboratuvar Bilgileri Rehberi</h2>
+          </div>
+          <span class="home-data-tag is-live">Canlı Veri</span>
+        </div>
+        <hr class="heading-rule">
+        <p class="muted home-lab-intro">Aşağıdaki salt okunur form, PostgreSQL <code>arastirma_laboratuvarlari</code> tablosundaki kurmaca eğitim laboratuvarı kayıtlarından metin, sayı, tarih, resim, adres ve telefon bilgilerini doğrudan çeker. Kayıt güncelleme yetkisi yalnızca yöneticilere aittir.</p>
+        <p id="user-lab-status" class="notice" role="status" hidden></p>
+        <div class="user-lab-grid">
+          <form id="user-lab-form" class="auth-form user-lab-form" aria-label="Salt okunur laboratuvar bilgileri formu">
+            <div class="field-row">
+              <div>
+                <label for="user-lab-select">Laboratuvar Seçin</label>
+                <select id="user-lab-select"></select>
+              </div>
+              <div>
+                <label for="user-lab-name">Laboratuvar Adı (Metin)</label>
+                <input id="user-lab-name" type="text" readonly>
+              </div>
+            </div>
+            <div class="field-row">
+              <div>
+                <label for="user-lab-sample-count">Örnek Görüntü Sayısı (Sayı)</label>
+                <input id="user-lab-sample-count" type="number" readonly>
+              </div>
+              <div>
+                <label for="user-lab-established-date">Kuruluş Tarihi (Tarih)</label>
+                <input id="user-lab-established-date" type="date" readonly>
+              </div>
+            </div>
+            <div class="field-row">
+              <div>
+                <label for="user-lab-address">Adres (Adres)</label>
+                <input id="user-lab-address" type="text" readonly>
+              </div>
+              <div>
+                <label for="user-lab-phone">Telefon (Telefon)</label>
+                <input id="user-lab-phone" type="tel" readonly>
+              </div>
+            </div>
+            <div>
+              <label for="user-lab-description">Açıklama (Metin)</label>
+              <textarea id="user-lab-description" rows="2" readonly></textarea>
+            </div>
+          </form>
+          <div class="user-lab-media">
+            <div class="lab-preview-box user-lab-preview">
+              <img id="user-lab-image-preview" src="assets/cell/example.webp" alt="Seçili eğitim laboratuvarı görseli">
+            </div>
+            <p class="muted user-lab-media-note">Kurmaca eğitim birimi kaydıdır; gerçek kurum veya kişisel iletişim bilgisi içermez.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Kullanıcı Bazlı Canlı PostgreSQL + FastAPI KPI Kartları -->
+      <section class="home-kpi-grid" aria-label="Canlı kullanıcı analiz özetleri">
+        <article class="home-kpi-card spotlight-card">
+          <div class="home-kpi-head">
+            <span class="home-kpi-label">Toplam Analizim</span>
+            <span class="home-data-tag is-live">Canlı Veri</span>
+          </div>
+          <strong id="home-kpi-analyses" class="home-kpi-value">—</strong>
+          <p class="home-kpi-sub">Yalnızca hesabınıza ait PostgreSQL kayıtları</p>
+        </article>
+        <article class="home-kpi-card spotlight-card">
+          <div class="home-kpi-head">
+            <span class="home-kpi-label">Tespit Edilen Hücre</span>
+            <span class="home-data-tag is-live">Canlı Veri</span>
+          </div>
+          <strong id="home-kpi-cells" class="home-kpi-value">—</strong>
+          <p class="home-kpi-sub">Kendi analizlerinizin toplamı</p>
+        </article>
+        <article class="home-kpi-card spotlight-card">
+          <div class="home-kpi-head">
+            <span class="home-kpi-label">Ortalama Çıkarım Süresi</span>
+            <span class="home-data-tag is-live">Canlı Veri</span>
+          </div>
+          <strong id="home-kpi-avg-time" class="home-kpi-value">—</strong>
+          <p class="home-kpi-sub">Canlı analiz başına ortalama süre</p>
+        </article>
+        <article class="home-kpi-card spotlight-card home-device-card">
+          <div class="home-kpi-head">
+            <span class="home-kpi-label">Model ve Cihaz Durumu</span>
+            <span class="home-data-tag is-live">Canlı Servis</span>
+          </div>
+          <strong id="home-kpi-device" class="home-kpi-value home-device-name">Kontrol ediliyor…</strong>
+          <p id="home-kpi-hw-meta" class="home-kpi-sub">Donanım bilgisi algılanıyor…</p>
+          <span id="home-kpi-model-badge" class="home-status-pill">FastAPI bekleniyor</span>
+        </article>
       </section>
     </section>
 
@@ -961,8 +1048,8 @@
               <table class="cell-table cell-table-bottom">
                 <thead><tr><th>Metrik</th><th>CPU (<em>Referans</em>)</th><th>RTX 3050 (<em>4 GB VRAM</em>)</th><th>Not</th></tr></thead>
                 <tbody>
-                  <tr><td><strong>Hücre sayısı</strong></td><td>123</td><td><strong><u>123</u></strong></td><td><em>Gerçek: 125</em> (<del>Eski tahmin: 118</del>)</td></tr>
-                  <tr><td><strong>Inference süresi</strong></td><td><del>12,046 sn</del></td><td><strong><u>2,137 sn</u></strong></td><td><em>~5,6× hızlanma</em></td></tr>
+                  <tr><td><strong>Hücre sayısı</strong></td><td>123</td><td><strong><u>123</u></strong></td><td><em>Gerçek: 125</em></td></tr>
+                  <tr><td><strong>Inference süresi</strong></td><td>12,046 sn</td><td><strong><u>2,137 sn</u></strong></td><td><em>~5,6× hızlanma</em> (<del>V1.0 başlangıç: CPU</del> → GPU)</td></tr>
                   <tr><td><strong>Foreground Dice</strong></td><td>%95,96</td><td><strong>%95,95</strong></td><td><em>Ön plan örtüşmesi</em></td></tr>
                   <tr><td><strong>Cellpose AP@0,50</strong></td><td>%93,75</td><td><strong><u>%93,75</u></strong></td><td><em>TP / (TP + FP + FN)</em></td></tr>
                   <tr><td><strong>Cellpose AP@0,75</strong></td><td>%56,96</td><td><strong>%60,00</strong></td><td><em>Yüksek IoU eşiği</em></td></tr>
@@ -1345,7 +1432,7 @@
           <span id="admin-users-count-label" class="muted admin-count-pill">0 kullanıcı</span>
         </div>
         <div class="cell-table-wrap">
-          <table class="cell-table">
+          <table class="cell-table cell-table-bottom">
             <thead><tr><th>Kullanıcı Adı</th><th>E-posta</th><th>Kullanıcı Türü</th><th>Sistem Yetkisi</th><th>Giriş Yöntemi</th><th>Kayıt Tarihi</th></tr></thead>
             <tbody id="admin-users-rows"></tbody>
           </table>
@@ -1386,7 +1473,7 @@
           </div>
         </div>
         <div class="cell-table-wrap">
-          <table class="cell-table">
+          <table class="cell-table cell-table-bottom">
             <thead><tr><th>Tarih</th><th>Kullanıcı</th><th>Analiz Adı</th><th>Veri Seti</th><th>Model</th><th>Cihaz</th><th>Hücre</th><th>Süre</th></tr></thead>
             <tbody id="admin-analyses-rows"></tbody>
           </table>
@@ -1466,7 +1553,7 @@
       </section>
     </section>
 
-    <footer>HücreLab AI <span>Bilimi yapay zekâyla buluşturun.</span></footer>
+    <footer>HücreLab AI <span>Bilimi yapay zekâyla buluşturun.</span> <small class="typography-xxs footer-micro">V2.0.1 · Eğitim ve araştırma amaçlıdır.</small></footer>
   </main>
 
   <section id="welcome-screen" class="welcome-screen" aria-labelledby="welcome-title" hidden>

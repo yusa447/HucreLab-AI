@@ -1,4 +1,4 @@
-# HTTP API Sözleşmesi (HücreLab AI V2.0)
+# HTTP API Sözleşmesi (HücreLab AI V2.0.1)
 
 ## Aktif Uçlar
 | Yöntem | Express Endpoint | Yetki | Anlam |
@@ -19,6 +19,7 @@
 | GET | `/api/admin/overview` | Yalnızca `yonetici` (`401`/`403`) | Özet KPI’lar (`userCount`, `totalAnalyses`, `totalCells`, `avgInferenceSeconds`), gerçek kullanıcı dağılımları (`userTypeStats`, `roleStats`), model istatistikleri, bağlı veri seti özeti ve dinamik donanım/servis durumları |
 | GET | `/api/admin/users` | Yalnızca `yonetici` (`401`/`403`) | Sunucu taraflı aramalı (`q`) ve sayfalı (`page`, `pageSize`) kayıtlı kullanıcı listesi (`has_password` ve `google_bagli` ile Giriş Yöntemi bilgisi; hassas parola/token içermez) |
 | GET | `/api/admin/analyses` | Yalnızca `yonetici` (`401`/`403`) | Sunucu taraflı filtreli (`q`, `dataset`, `from`, `to`) ve sayfalı (`page`, `pageSize`) tüm analiz kayıtları |
+| GET | `/api/labs/directory` | Oturum (`401`) | Normal kullanıcılar ve yöneticiler için salt okunur `arastirma_laboratuvarlari` kurmaca eğitim laboratuvarı listesi (metin, sayı, tarih, resim, adres, telefon) |
 | GET | `/api/labs` | Yalnızca `yonetici` (`401`/`403`) | `arastirma_laboratuvarlari` kurmaca kayıtları (`adres` ve `telefon` korunur; Admin Paneli’nde yönetilir) |
 | PATCH | `/api/labs/:id` | Yalnızca `yonetici` (`401`/`403`) | Kurmaca laboratuvar kaydı güncelleme (yalnızca yönetici yetkisiyle) |
 | GET | `/api/cells/health` | Oturum (`401`) | Python CellposeDINO servis erişimi, dinamik donanım bilgisi (`gpu_name`, `vram_total_gb`, `vram_total_mib`, `execution_mode`, `cuda_available`, `cpu_name`, `cpu_cores`) ve model yüklenme durumu (`loaded`) |

@@ -33,9 +33,9 @@ if ($Action -eq 'init') {
   try {
     $env:PGPASSWORD = $adminPassword
     Invoke-Pg 'psql.exe' @('-h', '127.0.0.1', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-c', "CREATE ROLE hasta_sesi LOGIN PASSWORD '$appPassword';")
-    Invoke-Pg 'createdb.exe' @('-h', '127.0.0.1', '-U', 'postgres', '-O', 'hasta_sesi', '-E', 'UTF8', 'hasta_sesi')
+    Invoke-Pg 'createdb.exe' @('-h', '127.0.0.1', '-U', 'postgres', '-O', 'hasta_sesi', '-E', 'UTF8', 'hucrelab_ai')
   } finally { $env:PGPASSWORD = $previousPassword }
-  $environment = "PGHOST=127.0.0.1`nPGPORT=5432`nPGDATABASE=hasta_sesi`nPGUSER=hasta_sesi`nPGPASSWORD=$appPassword`nPORT=3000`nFRONTEND_ORIGIN=http://127.0.0.1:5500`nAI_SERVICE_URL=http://127.0.0.1:8001`nGEMINI_API_KEY=`n"
+  $environment = "PGHOST=127.0.0.1`nPGPORT=5432`nPGDATABASE=hucrelab_ai`nPGUSER=hasta_sesi`nPGPASSWORD=$appPassword`nPORT=3000`nFRONTEND_ORIGIN=http://127.0.0.1:5500`nAI_SERVICE_URL=http://127.0.0.1:8001`nGEMINI_API_KEY=`n"
   [IO.File]::WriteAllText($envFile, $environment)
   Write-Host 'PostgreSQL ve backend/.env hazır. Yönetici parolası .local altında saklandı.'
 } elseif ($Action -eq 'start') {

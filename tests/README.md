@@ -1,5 +1,11 @@
-# Entegrasyon testi
-PostgreSQL, AI servisi ve Express çalışırken proje kökünden `python tests/test_api.py`:
-sağlık kontrolleri, kötü/çok büyük dosya reddi, gerçek örnek inference, PostgreSQL'e kayıt ve geçmiş doğrulaması. Test kendi anonim demo kaydını ekler.
+# Entegrasyon ve Tarayıcı Testleri
 
-İsteğe bağlı tarayıcı kontrolü: `pip install playwright`, `python -m playwright install chromium`, ardından `python tests/test_browser.py`. Ön yüz Go Live 5500'de açık olmalı. Test bir örnek analizi kaydeder ve menü geçişlerini kontrol eder.
+1. **API & Gerçek Çıkarım Testi:** PostgreSQL, AI servisi ve izole test Express sunucusu (`PORT=3099`) çalışırken:
+   `TEST_API_BASE=http://127.0.0.1:3099/api python tests/test_api.py`
+2. **Backend Birim & Yetki/Şema Testi (`*_test` DB):**
+   `cd backend && node --env-file=.env scripts/check.js`
+3. **Kapsamlı Masaüstü (`1440×900`) & Mobil (`390×844`) Chrome CDP Testi (sıfır ek paket, Node.js 24+):**
+   `TEST_BASE_URL=http://127.0.0.1:3099 node tests/test_chrome_v201.mjs`
+   (İsteğe bağlı: `RUN_SEGMENT=0` ile hızlı arayüz testi, `CAPTURE_SCREENSHOTS=1` ile temiz ekran görüntüsü kaydı.)
+4. **Temel Playwright Masaüstü Testi (`1400×900`):**
+   `pip install playwright && python tests/test_browser.py`

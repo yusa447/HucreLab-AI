@@ -1,4 +1,4 @@
-# PostgreSQL Veritabanı (HücreLab AI V2.0 — `hucrelab_ai`)
+# PostgreSQL Veritabanı (HücreLab AI V2.0.1 — `hucrelab_ai`)
 
 V2.0 için eski `hasta_sesi` veritabanına dokunulmadan ayrı **`hucrelab_ai`** veritabanı oluşturulmuştur. Eski 7 hastane tablosu (`hospitals`, `doctors`, `branches`, `hospital_branches`, `visits`, `reports`, `report_events`) V2 şeması dışındadır.
 
@@ -10,7 +10,7 @@ V2.0 için eski `hasta_sesi` veritabanına dokunulmadan ayrı **`hucrelab_ai`** 
 5. **`arastirma_laboratuvarlari`** (eski `research_labs`): `id` (PK), `ad`, `ornek_sayisi`, `kurulus_tarihi`, `gorsel_url`, `adres`, `telefon`, `aciklama`, `aktif`. (Laboratuvar adres ve telefon sütunları korunmuştur.)
 
 ## Geçiş, Seed ve İzole Test
-- `backend/scripts/setup-db.js`: `schema.sql`, `migrations/002_v2_refinements.sql`, `migrations/003_single_demo_admin.sql`, `migrations/004_dataset_source.sql`, `migrations/005_user_avatar.sql` ve `seed_demo_labs.sql` dosyalarını idempotent olarak uygular; yalnızca `SEED_DEMO_ADMIN=true` (`NODE_ENV != production`) etkinse tek kanonik yerel demo admin hesabını (`admin` / `admin@hucrelab.local` / `1234`) sağlar ve çift admin oluşumunu engeller.
+- `backend/scripts/setup-db.js`: `schema.sql`, `migrations/002_v2_refinements.sql`, `migrations/003_single_demo_admin.sql`, `migrations/004_dataset_source.sql`, `migrations/005_user_avatar.sql`, `migrations/006_unique_provider_per_user.sql` ve `seed_demo_labs.sql` dosyalarını idempotent olarak uygular; yalnızca `SEED_DEMO_ADMIN=true` (`NODE_ENV != production`) etkinse tek kanonik yerel demo admin hesabını (`admin` / `admin@hucrelab.local` / `1234`) sağlar ve çift admin oluşumunu engeller.
 - `backend/scripts/migrate-v1-to-v2.js`: V1 `hasta_sesi` veritabanını salt-okunur okuyarak `kullanicilar` ve `hucre_analizleri` verilerini `hucrelab_ai`'ya taşır; e-postası olmayan hesaplara sahte e-posta üretmez (`eposta_gecis_gerekli=true`), anonim analizleri rastgele kullanıcılara atamaz.
 - `backend/scripts/assign-legacy-email.js`: E-posta geçişi bekleyen eski hesaplara gerçek e-posta atamak için CLI aracı.
-- `database/export-demo.sql`: Parola ve oturum içermeyen anonim V2 demo şema/seed export dosyası (`hucrelab_ai_test` üzerine yüklenebilir).
+- `database/export-demo.sql`: Canlı V2.0.1 şemasıyla (BYTEA profil fotoğrafı sütunları, `veri_seti_kodu`, `ornek_kimligi`, tüm indeks ve kısıtlar dahil) birebir uyumlu, parola/oturum/gerçek kullanıcı içermeyen anonim PostgreSQL export dosyası; boş `*_test` veritabanına `database/export-restore.ps1 -Action restore-test` ile geri yüklenerek doğrulanmıştır.

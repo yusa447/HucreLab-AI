@@ -27,7 +27,7 @@ if (Test-Path $configPath) {
 
 $pgBinDir = Resolve-ProjectPath $cfg.pgBinDir
 $pgDataDir = Resolve-ProjectPath $cfg.pgDataDir
-$rootRegex = [Regex]::Escape($root)
+$rootRegex = [Regex]::Escape($root.TrimEnd('\','/')) + '(?=[\\/\"''\s]|$)'
 $pids = @{}
 if (Test-Path $pidsPath) {
   try {

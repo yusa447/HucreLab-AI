@@ -1,5 +1,7 @@
--- HücreLab AI V2.0 — Anonim Demo PostgreSQL Export Dosyası
--- Gerçek kullanıcı verisi, parola, oturum veya API anahtarı içermez.
+-- HücreLab AI V2.0.1 — Anonim Demo PostgreSQL Export Dosyası
+-- Canlı V2 şeması (schema.sql + migrations 002..006) ile birebir uyumludur.
+-- Gerçek kullanıcı verisi, e-posta, parola özeti, oturum, OAuth veya analiz geçmişi içermez.
+-- Yerel admin / 1234 hesabı kurulumda (SEED_DEMO_ADMIN=true ile npm run db:setup) oluşturulur.
 -- Boş bir test veritabanına yüklemek için:
 --   psql -h 127.0.0.1 -U hasta_sesi -d hucrelab_ai_test -v ON_ERROR_STOP=1 -f database/export-demo.sql
 
@@ -7,6 +9,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
+-- 1. Kullanıcılar (profil fotoğrafı BYTEA + MIME + güncelleme tarihi dahil)
 CREATE TABLE IF NOT EXISTS kullanicilar (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   kullanici_adi text CHECK (kullanici_adi IS NULL OR (btrim(kullanici_adi) <> '' AND char_length(kullanici_adi) BETWEEN 3 AND 40)),
@@ -21,9 +24,12 @@ CREATE TABLE IF NOT EXISTS kullanicilar (
     CHECK (sistem_yetkisi IN ('kullanici', 'yonetici')),
   ad_soyad text NOT NULL DEFAULT '',
   profil_gorsel_url text NOT NULL DEFAULT 'assets/nabiz/nabiz-fallback.png',
+  profil_fotografi_veri bytea,
+  profil_fotografi_mime text CHECK (profil_fotografi_mime IS NULL OR profil_fotografi_mime IN ('image/webp', 'image/png', 'image/jpeg')),
+  profil_fotografi_guncelleme timestamptz,
   aktif boolean NOT NULL DEFAULT true,
   olusturulma_tarihi timestamptz NOT NULL DEFAULT now(),
-  CHECK (kullanici_adi IS NOT NULL OR eposta IS NOT NULL OR eposta_gecis_gerekli = true)
+  CONSTRAINT kullanicilar_kimlik_check CHECK (kullanici_adi IS NOT NULL OR eposta IS NOT NULL OR eposta_gecis_gerekli = true)
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS kullanicilar_kullanici_adi_unique_idx
@@ -34,6 +40,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS kullanicilar_eposta_unique_idx
   ON kullanicilar (lower(eposta))
   WHERE eposta IS NOT NULL;
 
+CREATE INDEX IF NOT EXISTS kullanicilar_yetki_idx
+  ON kullanicilar (sistem_yetkisi, olusturulma_tarihi DESC);
+
+-- 2. Sunucu taraflı kullanıcı oturumları (SHA-256 token özeti)
 CREATE TABLE IF NOT EXISTS kullanici_oturumlari (
   oturum_ozeti text PRIMARY KEY,
   kullanici_id uuid NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
@@ -41,9 +51,13 @@ CREATE TABLE IF NOT EXISTS kullanici_oturumlari (
   olusturulma_tarihi timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS kullanici_oturumlari_kullanici_idx ON kullanici_oturumlari (kullanici_id);
-CREATE INDEX IF NOT EXISTS kullanici_oturumlari_son_gecerlilik_idx ON kullanici_oturumlari (son_gecerlilik_tarihi);
+CREATE INDEX IF NOT EXISTS kullanici_oturumlari_kullanici_idx
+  ON kullanici_oturumlari (kullanici_id);
 
+CREATE INDEX IF NOT EXISTS kullanici_oturumlari_son_gecerlilik_idx
+  ON kullanici_oturumlari (son_gecerlilik_tarihi);
+
+-- 3. Harici OAuth bağlı hesapları (Google OAuth 2.0 PKCE)
 CREATE TABLE IF NOT EXISTS bagli_hesaplar (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   saglayici text NOT NULL CHECK (saglayici IN ('google')),
@@ -54,6 +68,13 @@ CREATE TABLE IF NOT EXISTS bagli_hesaplar (
   UNIQUE (saglayici, saglayici_kullanici_id)
 );
 
+CREATE UNIQUE INDEX IF NOT EXISTS bagli_hesaplar_kullanici_saglayici_unique_idx
+  ON bagli_hesaplar (kullanici_id, saglayici);
+
+CREATE INDEX IF NOT EXISTS bagli_hesaplar_kullanici_idx
+  ON bagli_hesaplar (kullanici_id);
+
+-- 4. Hücre analiz kayıtları (veri_seti_kodu ve ornek_kimligi dahil; ham görüntü saklanmaz)
 CREATE TABLE IF NOT EXISTS hucre_analizleri (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   kullanici_id uuid REFERENCES kullanicilar(id) ON DELETE SET NULL,
@@ -67,11 +88,18 @@ CREATE TABLE IF NOT EXISTS hucre_analizleri (
   on_plan_yuzdesi double precision NOT NULL CHECK (on_plan_yuzdesi BETWEEN 0 AND 100),
   ortalama_hucre_alani_px double precision CHECK (ortalama_hucre_alani_px >= 0),
   analiz_adi text NOT NULL DEFAULT '' CHECK (char_length(analiz_adi) <= 120),
-  arastirmaci_notlari text NOT NULL DEFAULT '' CHECK (char_length(arastirmaci_notlari) <= 1000)
+  arastirmaci_notlari text NOT NULL DEFAULT '' CHECK (char_length(arastirmaci_notlari) <= 1000),
+  veri_seti_kodu text NOT NULL DEFAULT '' CHECK (char_length(veri_seti_kodu) <= 40),
+  ornek_kimligi text NOT NULL DEFAULT '' CHECK (char_length(ornek_kimligi) <= 120)
 );
 
-CREATE INDEX IF NOT EXISTS hucre_analizleri_kullanici_idx ON hucre_analizleri (kullanici_id, id DESC);
+CREATE INDEX IF NOT EXISTS hucre_analizleri_kullanici_idx
+  ON hucre_analizleri (kullanici_id, id DESC);
 
+CREATE INDEX IF NOT EXISTS hucre_analizleri_tarih_idx
+  ON hucre_analizleri (olusturulma_tarihi DESC);
+
+-- 5. Kurmaca eğitim laboratuvarları (ALMS 6 veri tipi: metin, sayı, tarih, resim, adres, telefon)
 CREATE TABLE IF NOT EXISTS arastirma_laboratuvarlari (
   id integer PRIMARY KEY,
   ad text NOT NULL CHECK (btrim(ad) <> ''),

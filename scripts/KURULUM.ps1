@@ -137,8 +137,12 @@ if ($pgBinRef) {
 } else {
   Write-Host "[EKSIK] PostgreSQL bulunamadi."
   if (!$CheckOnly) {
-    if ((Get-Command winget -ErrorAction SilentlyContinue) -and (Confirm-Action 'PostgreSQL 17 winget ile kurulsun mu?')) {
-      & winget install --id PostgreSQL.PostgreSQL.17 -e --accept-package-agreements --accept-source-agreements
+    if ((Get-Command winget -ErrorAction SilentlyContinue) -and (Confirm-Action 'PostgreSQL 18 winget ile kurulsun mu?')) {
+      & winget install --id PostgreSQL.PostgreSQL.18 -e --accept-package-agreements --accept-source-agreements
+      if ($LASTEXITCODE -ne 0) {
+        Write-Host "[UYARI] PostgreSQL 18 winget ile kurulamadi; PostgreSQL 17 deneniyor..."
+        & winget install --id PostgreSQL.PostgreSQL.17 -e --accept-package-agreements --accept-source-agreements
+      }
       if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL kurulumu basarisiz. https://www.postgresql.org/download/windows/ adresinden kurun.' }
       $pgBinRef = Find-PostgresBinDir
     } else {
@@ -197,8 +201,47 @@ if (!(Test-Path $backendEnv)) {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'database\local-postgres.ps1') init
     if ($LASTEXITCODE -ne 0) { throw 'Tasinabilir PostgreSQL init basarisiz.' }
   } else {
-    Copy-Item (Join-Path $backendDir '.env.example') $backendEnv
-    Write-Host "[UYARI] backend/.env ornekten kopyalandi. Lutfen sistem PostgreSQL parolanizi backend/.env icine yazin."
+    $psqlExe = if ($pgBinRef) {
+      $resolvedBin = if ([IO.Path]::IsPathRooted($pgBinRef)) { $pgBinRef } else { Join-Path $root $pgBinRef }
+      Join-Path $resolvedBin 'psql.exe'
+    } else { $null }
+    $dbProvisioned = $false
+    if ($psqlExe -and (Test-Path $psqlExe) -and (Confirm-Action 'Sistem PostgreSQL uzerinde hasta_sesi rolu ve hucrelab_ai veritabani otomatik olusturulsun mu?')) {
+      $secPass = Read-Host 'PostgreSQL postgres yonetici parolasini girin' -AsSecureString
+      $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secPass)
+      $pgSuperPass = try { [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstr) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
+      $prevPgPass = $env:PGPASSWORD
+      try {
+        $env:PGPASSWORD = $pgSuperPass
+        $roleExists = (& $psqlExe -h 127.0.0.1 -p 5432 -U postgres -d postgres -tAc "SELECT 1 FROM pg_roles WHERE rolname = 'hasta_sesi';" 2>&1) -join ''
+        if ($LASTEXITCODE -ne 0) { throw 'PostgreSQL postgres baglantisi kurulamadi.' }
+        if ($roleExists.Trim() -ne '1') {
+          $appPassword = [guid]::NewGuid().ToString('N')
+          & $psqlExe -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE ROLE hasta_sesi LOGIN PASSWORD '$appPassword';"
+          if ($LASTEXITCODE -ne 0) { throw 'hasta_sesi rolu olusturulamadi.' }
+        } else {
+          Write-Host "[BILGI] hasta_sesi rolu zaten mevcut; mevcut kurulumlari bozmamak icin parolasi degistirilmeyecek."
+          $secApp = Read-Host 'Mevcut hasta_sesi kullanicisinin parolasini girin' -AsSecureString
+          $bstrApp = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secApp)
+          $appPassword = try { [Runtime.InteropServices.Marshal]::PtrToStringAuto($bstrApp) } finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstrApp) }
+        }
+        $dbExists = (& $psqlExe -h 127.0.0.1 -p 5432 -U postgres -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname = 'hucrelab_ai';" 2>&1) -join ''
+        if ($dbExists.Trim() -ne '1') {
+          & $psqlExe -h 127.0.0.1 -p 5432 -U postgres -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE hucrelab_ai OWNER hasta_sesi ENCODING 'UTF8';"
+          if ($LASTEXITCODE -ne 0) { throw 'hucrelab_ai veritabani olusturulamadi.' }
+        }
+        $envText = "PGHOST=127.0.0.1`nPGPORT=5432`nPGDATABASE=hucrelab_ai`nPGUSER=hasta_sesi`nPGPASSWORD=$appPassword`nPORT=3000`nFRONTEND_ORIGIN=http://127.0.0.1:5500`nAI_SERVICE_URL=http://127.0.0.1:8001`nGEMINI_API_KEY=`n"
+        [IO.File]::WriteAllText($backendEnv, $envText)
+        $dbProvisioned = $true
+        Write-Host "[OK] Sistem PostgreSQL'de hasta_sesi rolu, hucrelab_ai veritabani ve backend/.env hazirlandi."
+      } finally {
+        $env:PGPASSWORD = $prevPgPass
+      }
+    }
+    if (!$dbProvisioned) {
+      Copy-Item (Join-Path $backendDir '.env.example') $backendEnv
+      Write-Host "[UYARI] backend/.env ornekten kopyalandi. Lutfen sistem PostgreSQL parolanizi backend/.env icine yazin."
+    }
   }
 }
 
@@ -228,7 +271,7 @@ if (!(Test-Path (Join-Path $backendDir 'node_modules'))) {
 
 if (Confirm-Action 'PostgreSQL sema, migration ve ornek veriler (npm run db:setup) uygulansin mi? Mevcut kayitlar korunur.') {
   if ([IO.File]::ReadAllText($backendEnv) -match 'BURAYA_YEREL_PAROLANIZI_YAZIN') {
-    throw 'backend/.env icinde hala ornek parola bulunuyor. Once PostgreSQL parolanizi ve hasta_sesi veritabanini ayarlayip KURULUM.bat dosyasini yeniden calistirin.'
+    throw 'backend/.env icinde hala ornek parola bulunuyor. Once PostgreSQL parolanizi ve hucrelab_ai veritabanini ayarlayip KURULUM.bat dosyasini yeniden calistirin.'
   }
   & npm.cmd run db:setup
   if ($LASTEXITCODE -ne 0) {
@@ -256,10 +299,33 @@ if (Test-Path $aiPyFull) {
     Write-Host "[UYARI] Mevcut Python sanal ortami bozuk veya bu makineyle uyumsuz: $aiPyRef"
   }
 }
+if ($venvWorking -and (Test-Path $configPath)) {
+  $syncCfg = Get-Content $configPath -Raw | ConvertFrom-Json
+  if ($syncCfg.aiDevice -ne $aiDevice -or $syncCfg.aiPythonExe -ne $aiPyRef) {
+    $syncCfg.aiDevice = $aiDevice
+    $syncCfg.aiPythonExe = $aiPyRef
+    ($syncCfg | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
+  }
+}
 if (!$venvWorking) {
   if (Confirm-Action "Python AI ortami ($aiDevice) kurulsun mu? (PyTorch + CellposeDINO birkac GB indirebilir)") {
     & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $aiDir 'setup.ps1') -Device $aiDevice
-    if ($LASTEXITCODE -ne 0) { throw 'AI servisi kurulumu basarisiz.' }
+    if ($LASTEXITCODE -ne 0 -and $aiDevice -eq 'cuda') {
+      Write-Host "[UYARI] CUDA ortami kurulamadi veya GPU uyumlu degil; otomatik olarak CPU moduna geciliyor..."
+      $aiDevice = 'cpu'
+      $aiPythonRel = 'ai_service/.venv-cpu/Scripts/python.exe'
+      & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $aiDir 'setup.ps1') -Device cpu
+      if ($LASTEXITCODE -ne 0) { throw 'AI servisi CPU kurulumu da basarisiz.' }
+      Write-Host "[OK] AI servisi CPU fallback modunda hazirlandi."
+    } elseif ($LASTEXITCODE -ne 0) {
+      throw 'AI servisi kurulumu basarisiz.'
+    }
+    if (Test-Path $configPath) {
+      $updCfg = Get-Content $configPath -Raw | ConvertFrom-Json
+      $updCfg.aiDevice = $aiDevice
+      $updCfg.aiPythonExe = $aiPythonRel
+      ($updCfg | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
+    }
   } else {
     Write-Host "[ATLANDI] AI ortami daha sonra ai_service\setup.ps1 ile kurulabilir."
   }

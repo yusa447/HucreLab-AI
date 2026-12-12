@@ -71,7 +71,7 @@ try {
   }
 
   // 3. Misafir erişimi tamamen engellenmiş olmalı (401)
-  for (const prot of ['/api/cells/health', '/api/cells/dashboard', '/api/cells/history', '/api/cells/history/summary', '/api/cells/history/1', '/api/datasets', '/api/datasets/bbbc009v1/samples', '/api/labs', '/api/admin/overview', '/api/assistant/status']) {
+  for (const prot of ['/api/cells/health', '/api/cells/dashboard', '/api/cells/history', '/api/cells/history/summary', '/api/cells/history/1', '/api/datasets', '/api/datasets/bbbc009v1/samples', '/api/labs', '/api/labs/directory', '/api/admin/overview', '/api/assistant/status']) {
     assert.equal((await fetch(`${base}${prot}`)).status, 401, `Protected endpoint should be 401: ${prot}`);
   }
   assert.equal((await fetch(`${base}/api/assistant/ask`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: 'Merhaba' }) })).status, 401);
@@ -311,14 +311,37 @@ try {
   const admAnalyses = await (await fetch(`${base}/api/admin/analyses?page=1&pageSize=15`, { headers: { Cookie: cookieAdm } })).json();
   assert(admAnalyses.meta.total >= 2 && Array.isArray(admAnalyses.data));
 
-  // Araştırma laboratuvarları yönetimi yalnızca yöneticiye açık olmalı
+  // Araştırma laboratuvarları: normal kullanıcı yalnızca salt okunur /api/labs/directory erişebilir; /api/labs ve PATCH yalnızca yöneticiye açıktır
+  const userDirRes = await fetch(`${base}/api/labs/directory`, { headers: { Cookie: cookieA } });
+  assert.equal(userDirRes.status, 200);
+  const userDirRows = (await userDirRes.json()).data;
+  assert(Array.isArray(userDirRows) && userDirRows.length >= 3);
+  for (const field of ['id', 'ad', 'ornek_sayisi', 'kurulus_tarihi', 'gorsel_url', 'adres', 'telefon', 'aciklama']) {
+    assert(Object.hasOwn(userDirRows[0], field), `Missing lab field: ${field}`);
+  }
   assert.equal((await fetch(`${base}/api/labs`, { headers: { Cookie: cookieA } })).status, 403);
   assert.equal((await fetch(`${base}/api/labs/1`, {
     method: 'PATCH',
     headers: { Cookie: cookieA, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ad: 'Yetkisiz', ornek_sayisi: 1, kurulus_tarihi: '2024-01-01', adres: 'X', telefon: '000' }),
   })).status, 403);
-  assert.equal((await fetch(`${base}/api/labs`, { headers: { Cookie: cookieAdm } })).status, 200);
+  const admLabsRes = await fetch(`${base}/api/labs`, { headers: { Cookie: cookieAdm } });
+  assert.equal(admLabsRes.status, 200);
+  const origLab1 = (await admLabsRes.json()).data.find(l => l.id === 1);
+  assert(origLab1);
+  const patchLabRes = await fetch(`${base}/api/labs/1`, {
+    method: 'PATCH',
+    headers: { Cookie: cookieAdm, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...origLab1, ornek_sayisi: origLab1.ornek_sayisi + 1 }),
+  });
+  assert.equal(patchLabRes.status, 200);
+  assert.equal((await patchLabRes.json()).data.ornek_sayisi, origLab1.ornek_sayisi + 1);
+  // Orijinal değere geri döndür
+  assert.equal((await fetch(`${base}/api/labs/1`, {
+    method: 'PATCH',
+    headers: { Cookie: cookieAdm, 'Content-Type': 'application/json' },
+    body: JSON.stringify(origLab1),
+  })).status, 200);
 
   // Veri seti API güvenlik & path traversal testi (oturumlu)
   const dsList = await fetch(`${base}/api/datasets`, { headers: { Cookie: cookieA } });

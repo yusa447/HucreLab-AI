@@ -25,6 +25,7 @@ body:not(.welcome-active) {
   --app-muted: #4b5e7a;
   --app-line: #d4e0f0;
   --app-danger: #b91c1c;
+  --app-content-max: 1600px;
 
   /* Ortak değişkenleri yalnızca oturum sonrası kapsamda lacivert-maviye yönlendir */
   --green: var(--blue-700);
@@ -122,19 +123,39 @@ body:not(.welcome-active) .icon-button {
   border: 1px solid rgba(147, 197, 253, 0.34);
 }
 
-/* Üst Çubuk & Ortak Buton/Form/Kart Bileşenleri — Geniş Ekran Responsive Genişlik */
+/* Üst Çubuk & Ortak Buton/Form/Kart Bileşenleri — Dengeli Masaüstü Genişliği (1920/1440/1280/390) */
 body:not(.welcome-active) main {
   max-width: none;
-  padding: 36px clamp(20px, 3vw, 48px) 28px;
+  padding: 32px clamp(20px, 2.4vw, 36px) 28px;
 }
 
 body:not(.welcome-active) .topbar {
-  max-width: min(100%, 1440px);
+  width: 100%;
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
   border-bottom-color: var(--app-line);
 }
 
 body:not(.welcome-active) footer {
-  max-width: min(100%, 1440px);
+  width: 100%;
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
+}
+
+body:not(.welcome-active) main .view {
+  width: 100%;
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
+}
+
+body:not(.welcome-active) main .view .page-header,
+body:not(.welcome-active) main .view .notice {
+  max-width: none;
+}
+
+body:not(.welcome-active) main .view .auth-form {
+  max-width: none;
+  width: 100%;
 }
 
 body:not(.welcome-active) .topbar-menu-btn {
@@ -328,7 +349,8 @@ body:not(.welcome-active) .lab-preview-box img {
    ========================================================================== */
 
 body:not(.welcome-active) .home-view {
-  max-width: min(100%, 1440px);
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
 }
 
 body:not(.welcome-active) .home-view .panel {
@@ -404,6 +426,10 @@ body:not(.welcome-active) main .home-hero-card h1 {
   color: #ffffff;
   margin: 0;
   font-size: clamp(26px, 3vw, 36px);
+}
+
+body:not(.welcome-active) main .home-hero-card h1.typography-xxl {
+  font-size: xx-large;
 }
 
 body:not(.welcome-active) main .home-hero-card .hero-intro {
@@ -557,11 +583,98 @@ body:not(.welcome-active) main .home-hero-card .secondary-link:hover {
   flex-direction: column;
 }
 
+.home-left-stack,
 .home-right-stack {
   display: flex;
   flex-direction: column;
   gap: 18px;
   min-width: 0;
+}
+
+/* Sol Sütun: Nabız 3B Rehber Maskotu Tanıtım Kartı (Sürüklemeli 4 Poz) */
+.home-nabiz-card {
+  padding: 22px 24px;
+  gap: 14px;
+}
+
+.home-nabiz-media {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid #dbe6f5;
+  background: #fef8f3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+}
+
+.home-nabiz-media.is-dragging {
+  cursor: grabbing;
+}
+
+.home-nabiz-viewport {
+  width: min(100%, 262px);
+  height: 260px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 10px;
+  pointer-events: none;
+}
+
+.home-nabiz-ref-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  transition: transform 0.18s ease;
+}
+
+.home-nabiz-media.is-dragging .home-nabiz-ref-img {
+  transition: none;
+}
+
+.home-nabiz-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.home-nabiz-counter {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334a6b;
+  min-width: 36px;
+  text-align: center;
+}
+
+.home-nabiz-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-nabiz-card h2 {
+  font-size: 20px;
+  margin: 0;
+  color: #0f2145;
+}
+
+.home-nabiz-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: #334a6b;
 }
 
 .home-recent-card {
@@ -984,6 +1097,7 @@ body:not(.welcome-active) main .home-benchmark-card .home-card-link {
 /* 5. Modernleştirilmiş Carousel (Lacivert-Mavi Tema) */
 body:not(.welcome-active) .home-carousel {
   max-width: none;
+  margin-bottom: 22px;
 }
 
 body:not(.welcome-active) .carousel-btn {
@@ -1086,12 +1200,20 @@ body:not(.welcome-active) main .carousel-dot[aria-current="true"]:before {
     align-items: stretch;
     gap: 6px;
   }
+  .home-nabiz-card {
+    padding: 18px 16px;
+  }
+  .home-nabiz-viewport {
+    width: min(100%, 212px);
+    height: 210px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .home-kpi-card,
   .home-explore-card,
   .home-explore-media img,
+  .home-nabiz-ref-img,
   .spotlight-card::after,
   .cells-loading-bar {
     transition: none !important;
@@ -1113,7 +1235,8 @@ body:not(.welcome-active) main .carousel-dot[aria-current="true"]:before {
    ========================================================================== */
 
 body:not(.welcome-active) .cells-view {
-  max-width: min(100%, 1440px);
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
 }
 
 body:not(.welcome-active) .cells-view .panel {
@@ -1715,7 +1838,8 @@ body:not(.welcome-active) .cells-kpi-box {
    ========================================================================== */
 
 body:not(.welcome-active) .history-view {
-  max-width: min(100%, 1440px);
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
 }
 
 body:not(.welcome-active) .history-view .panel {
@@ -1972,7 +2096,7 @@ body:not(.welcome-active) main .hist-row-btn {
   color: #0f2145;
 }
 
-@media (max-width: 1150px) {
+@media (max-width: 1380px) {
   .hist-filters-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -2018,7 +2142,8 @@ body:not(.welcome-active) main .hist-row-btn {
    ========================================================================== */
 
 body:not(.welcome-active) .datasets-view {
-  max-width: min(100%, 1440px);
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
 }
 
 body:not(.welcome-active) .datasets-view .panel {
@@ -2567,7 +2692,8 @@ body:not(.welcome-active) main .ds-mini-btn {
 }
 
 body:not(.welcome-active) .account-view {
-  max-width: min(100%, 1440px);
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
 }
 
 body:not(.welcome-active) .account-view .panel {
@@ -2804,7 +2930,8 @@ body:not(.welcome-active) .account-view .panel {
    ========================================================================== */
 
 body:not(.welcome-active) .admin-view {
-  max-width: min(100%, 1440px);
+  max-width: min(100%, var(--app-content-max));
+  margin-inline: auto;
 }
 
 body:not(.welcome-active) .admin-view .panel {
@@ -3224,5 +3351,109 @@ body:not(.welcome-active) .admin-lab-card.is-selected {
   .cells-export-actions button {
     width: 100%;
     text-align: center;
+  }
+}
+
+/* ==========================================================================
+   V2.0.1 ALMS — Ana Sayfa Sağ Bilgi Paneli & Normal Kullanıcı Laboratuvar Formu
+   ========================================================================== */
+body:not(.welcome-active) .home-info-aside {
+  flex: none;
+  width: 100%;
+  padding: 20px 22px;
+  border-radius: 16px;
+  background: rgba(239, 246, 255, 0.88);
+  border: 2px solid var(--blue-500);
+}
+
+body:not(.welcome-active) .home-info-aside h2 {
+  font-size: 18px;
+  margin: 4px 0 0;
+  color: var(--navy-900);
+}
+
+body:not(.welcome-active) .home-info-aside p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #243b5e;
+  margin: 0 0 10px;
+}
+
+body:not(.welcome-active) .home-info-aside .home-aside-micro {
+  font-size: xx-small;
+  color: var(--navy-800);
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--blue-200);
+}
+
+body:not(.welcome-active) footer .footer-micro {
+  font-size: xx-small;
+  color: var(--app-muted);
+  margin-left: 8px;
+}
+
+body:not(.welcome-active) .home-lab-directory {
+  padding: 22px 24px;
+  margin-bottom: 22px;
+}
+
+body:not(.welcome-active) .home-lab-intro {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+body:not(.welcome-active) .user-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.75fr);
+  gap: 20px;
+  align-items: start;
+}
+
+body:not(.welcome-active) .user-lab-form {
+  max-width: none;
+}
+
+body:not(.welcome-active) .user-lab-form input[readonly],
+body:not(.welcome-active) .user-lab-form textarea[readonly] {
+  background: #f8fbff;
+  color: var(--navy-900);
+  border-color: #cbd9ec;
+  cursor: default;
+}
+
+body:not(.welcome-active) .user-lab-media {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(239, 246, 255, 0.72);
+  border: 1.5px solid var(--blue-200);
+}
+
+body:not(.welcome-active) .user-lab-preview {
+  margin: 0;
+}
+
+body:not(.welcome-active) .user-lab-preview img {
+  width: 100%;
+  max-width: none;
+  max-height: 200px;
+  object-fit: cover;
+  border-radius: 10px;
+  display: block;
+}
+
+body:not(.welcome-active) .user-lab-media-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+@media (max-width: 960px) {
+  body:not(.welcome-active) .user-lab-grid {
+    grid-template-columns: 1fr;
   }
 }

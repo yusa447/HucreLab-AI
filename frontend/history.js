@@ -561,7 +561,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
         { text: r.model_adi, strong: true },
         { text: r.cihaz, italic: true },
         { text: fmtInt.format(r.hucre_sayisi), strong: true },
-        { text: `${fmtDec.format(r.cikarim_suresi_sn)} sn` },
+        { text: `${fmtDec.format(r.cikarim_suresi_sn)} sn`, underline: true },
       ];
       for (const c of cells) {
         const td = document.createElement('td');
@@ -573,6 +573,10 @@ export function initHistory(api, { getCurrentUser } = {}) {
           const em = document.createElement('em');
           em.textContent = c.text;
           td.append(em);
+        } else if (c.underline) {
+          const u = document.createElement('u');
+          u.textContent = c.text;
+          td.append(u);
         } else {
           td.textContent = c.text;
         }

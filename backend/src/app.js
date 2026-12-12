@@ -184,7 +184,7 @@ export function createApp({ serveFrontendDir = null } = {}) {
     res.json({
       status: 'ok',
       database: 'connected',
-      app: 'HücreLab AI V2.0',
+      app: 'HücreLab AI V2.0.1',
       mode: isPublicMode ? 'public' : 'local',
     });
   });

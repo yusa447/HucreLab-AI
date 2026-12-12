@@ -17,6 +17,131 @@ export function initGalleryAndLabs(api, { getCurrentUser, isAdmin } = {}) {
     });
   }
 
+  // 1b. Responsive resim haritası (ALMS #24): görüntü boyutuna göre <area> koordinatlarını dinamik ölçekle
+  const mapImg = $('cellpose-regions-img');
+  const mapAreas = Array.from(document.querySelectorAll('map[name="cellpose-regions-map"] area[data-base-coords]'));
+  const BASE_MAP_W = 704;
+  const BASE_MAP_H = 520;
+
+  function syncResponsiveImageMap() {
+    if (!mapImg || !mapAreas.length) return;
+    const natW = mapImg.naturalWidth || BASE_MAP_W;
+    const natH = mapImg.naturalHeight || BASE_MAP_H;
+    const curW = mapImg.clientWidth;
+    const curH = mapImg.clientHeight;
+    if (!curW || !curH) return;
+    const sx = curW / natW;
+    const sy = curH / natH;
+    for (const area of mapAreas) {
+      const base = (area.getAttribute('data-base-coords') || '')
+        .split(',')
+        .map(v => Number(v.trim()));
+      if (base.length !== 4 || base.some(n => !Number.isFinite(n))) continue;
+      const scaled = [
+        Math.round(base[0] * sx),
+        Math.round(base[1] * sy),
+        Math.round(base[2] * sx),
+        Math.round(base[3] * sy),
+      ];
+      area.setAttribute('coords', scaled.join(','));
+    }
+  }
+
+  if (mapImg) {
+    mapImg.addEventListener('load', syncResponsiveImageMap);
+    window.addEventListener('resize', syncResponsiveImageMap);
+    if (typeof ResizeObserver === 'function') {
+      const ro = new ResizeObserver(() => syncResponsiveImageMap());
+      ro.observe(mapImg);
+    }
+    $('home-guide-details')?.addEventListener('toggle', () => {
+      if ($('home-guide-details')?.open) {
+        window.requestAnimationFrame(syncResponsiveImageMap);
+      }
+    });
+    syncResponsiveImageMap();
+  }
+
+  // 1c. Normal kullanıcılara açık salt okunur PostgreSQL Laboratuvar Bilgileri formu (6 veri tipi)
+  let userLabs = [];
+  let userLabLoadSeq = 0;
+  let userLabAbortCtrl = null;
+  const userLabSelect = $('user-lab-select');
+  const userLabStatus = $('user-lab-status');
+
+  function nextUserLabSignal() {
+    if (userLabAbortCtrl) userLabAbortCtrl.abort();
+    userLabAbortCtrl = new AbortController();
+    return userLabAbortCtrl.signal;
+  }
+
+  function isUserSessionStale(gen, expectedUserId) {
+    const curId = typeof getCurrentUser === 'function' ? (getCurrentUser()?.id || null) : null;
+    return gen !== sessionGen || !expectedUserId || curId !== expectedUserId;
+  }
+
+  function setUserLabStatus(text, isError = false) {
+    if (!userLabStatus) return;
+    userLabStatus.hidden = !text;
+    userLabStatus.textContent = text;
+    userLabStatus.className = 'notice' + (isError ? ' error' : '');
+  }
+
+  function fillUserLabForm(lab) {
+    if (!lab) return;
+    if ($('user-lab-name')) $('user-lab-name').value = lab.ad || '';
+    if ($('user-lab-sample-count')) $('user-lab-sample-count').value = lab.ornek_sayisi ?? 0;
+    if ($('user-lab-established-date')) $('user-lab-established-date').value = lab.kurulus_tarihi || '';
+    if ($('user-lab-address')) $('user-lab-address').value = lab.adres || '';
+    if ($('user-lab-phone')) $('user-lab-phone').value = lab.telefon || '';
+    if ($('user-lab-description')) $('user-lab-description').value = lab.aciklama || '';
+    const img = $('user-lab-image-preview');
+    if (img) {
+      img.src = lab.gorsel_url || 'assets/cell/example.webp';
+      img.alt = lab.ad || 'Eğitim laboratuvarı görseli';
+    }
+  }
+
+  async function loadUserLabDirectory() {
+    if (!userLabSelect) return;
+    const expectedUserId = typeof getCurrentUser === 'function' ? (getCurrentUser()?.id || null) : null;
+    if (!expectedUserId) return;
+
+    const gen = sessionGen;
+    const seq = ++userLabLoadSeq;
+    const signal = AbortSignal.any([nextUserLabSignal(), AbortSignal.timeout(8000)]);
+    setUserLabStatus('Eğitim laboratuvarı kayıtları yükleniyor…');
+    try {
+      const res = await fetch(api + '/labs/directory', { credentials: 'include', signal });
+      const body = await res.json();
+      if (seq !== userLabLoadSeq || isUserSessionStale(gen, expectedUserId)) return;
+      if (!res.ok) throw new Error(body.error || 'Laboratuvar rehberi alınamadı.');
+      userLabs = Array.isArray(body.data) ? body.data : [];
+      const prevSelected = userLabSelect.value;
+      userLabSelect.replaceChildren();
+      for (const lab of userLabs) {
+        userLabSelect.add(new Option(`${lab.ad} (#${lab.id})`, String(lab.id)));
+      }
+      if (userLabs.length) {
+        const chosen = userLabs.find(l => String(l.id) === prevSelected) || userLabs[0];
+        userLabSelect.value = String(chosen.id);
+        fillUserLabForm(chosen);
+        setUserLabStatus('');
+      } else {
+        setUserLabStatus('Henüz kayıtlı eğitim laboratuvarı bulunmuyor.');
+      }
+    } catch (err) {
+      if (seq !== userLabLoadSeq || isUserSessionStale(gen, expectedUserId)) return;
+      if (err?.name === 'AbortError') return;
+      setUserLabStatus(err.message || 'Laboratuvar rehberi yüklenemedi.', true);
+    }
+  }
+
+  userLabSelect?.addEventListener('change', () => {
+    const selected = userLabs.find(l => String(l.id) === userLabSelect.value);
+    fillUserLabForm(selected);
+  });
+
   // 2. Yöneticiye özel PostgreSQL çoklu veri tipi araştırma laboratuvarı formu
   let labs = [];
   let sessionGen = 0;
@@ -152,19 +277,33 @@ export function initGalleryAndLabs(api, { getCurrentUser, isAdmin } = {}) {
   function reset() {
     sessionGen++;
     loadSeq++;
+    userLabLoadSeq++;
     if (labAbortCtrl) {
       labAbortCtrl.abort();
       labAbortCtrl = null;
     }
+    if (userLabAbortCtrl) {
+      userLabAbortCtrl.abort();
+      userLabAbortCtrl = null;
+    }
     labs = [];
+    userLabs = [];
     labSelect?.replaceChildren();
+    userLabSelect?.replaceChildren();
     $('admin-lab-cards')?.replaceChildren();
     setLabStatus('');
+    setUserLabStatus('');
     if ($('lab-info-form')) $('lab-info-form').reset();
+    if ($('user-lab-form')) $('user-lab-form').reset();
     const img = $('lab-image-preview');
     if (img) {
       img.src = 'assets/cell/example.webp';
       img.alt = 'Laboratuvar görseli';
+    }
+    const userImg = $('user-lab-image-preview');
+    if (userImg) {
+      userImg.src = 'assets/cell/example.webp';
+      userImg.alt = 'Seçili eğitim laboratuvarı görseli';
     }
     if ($('home-guide-details')) $('home-guide-details').open = false;
   }
@@ -205,6 +344,13 @@ export function initGalleryAndLabs(api, { getCurrentUser, isAdmin } = {}) {
       if (!res.ok) throw new Error(body.error || 'Kayıt güncellenemedi.');
       const idxLab = labs.findIndex(l => l.id === id);
       if (idxLab >= 0) labs[idxLab] = body.data;
+      const idxUserLab = userLabs.findIndex(l => l.id === id);
+      if (idxUserLab >= 0) {
+        userLabs[idxUserLab] = body.data;
+        if (userLabSelect && String(userLabSelect.value) === String(id)) {
+          fillUserLabForm(body.data);
+        }
+      }
       renderLabCards(id);
       setLabStatus('Laboratuvar kaydı güncellendi.');
     } catch (err) {
@@ -215,6 +361,10 @@ export function initGalleryAndLabs(api, { getCurrentUser, isAdmin } = {}) {
 
   return {
     onRoute(key, { scrollTarget = null } = {}) {
+      if (key === 'home') {
+        loadUserLabDirectory();
+        window.requestAnimationFrame(syncResponsiveImageMap);
+      }
       if (key === 'admin' && typeof isAdmin === 'function' && isAdmin()) {
         loadLabs({ scrollTarget });
       }

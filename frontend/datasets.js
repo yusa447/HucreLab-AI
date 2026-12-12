@@ -475,6 +475,7 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
       if ($('ds-kpi-refs')) $('ds-kpi-refs').textContent = fmtInt.format(sum.reference_count || 0);
       if ($('ds-kpi-modalities')) $('ds-kpi-modalities').textContent = fmtInt.format(sum.microscopy_count || 0);
       renderEvaluationSummary(d.evaluation);
+      renderDatasetSlider(d.evaluation);
 
       datasetsMeta = Array.isArray(d.datasets) ? d.datasets : [];
       if (!d.ready || !datasetsMeta.length) {
@@ -487,7 +488,6 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
         return;
       }
       renderDatasetCards();
-      renderDatasetSlider(d.evaluation);
       await loadSamples();
       if (scrollTarget && $(scrollTarget) && !isSessionStale(gen, expectedUserId)) {
         $(scrollTarget).scrollIntoView({ behavior: 'smooth', block: 'start' });

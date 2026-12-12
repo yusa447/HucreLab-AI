@@ -38,12 +38,19 @@ $pgPort = [int]$cfg.pgPort
 $backendPort = [int]$cfg.backendPort
 $aiPort = [int]$cfg.aiPort
 $frontendPort = [int]$cfg.frontendPort
-$rootRegex = [Regex]::Escape($root)
+$rootRegex = [Regex]::Escape($root.TrimEnd('\','/')) + '(?=[\\/\"''\s]|$)'
 
 function Get-ListenPid([int]$Port) {
   $conn = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($conn) { return [int]$conn.OwningProcess }
   return $null
+}
+
+function Test-OwnedProcess([int]$ProcessId, [string]$CmdPattern) {
+  if (!$ProcessId) { return $false }
+  $p = Get-CimInstance Win32_Process -Filter "ProcessId = $ProcessId" -ErrorAction SilentlyContinue
+  if (!$p -or !$p.CommandLine) { return $false }
+  return (($p.CommandLine -match $rootRegex) -and ($p.CommandLine -match $CmdPattern))
 }
 
 function Test-HttpJson([string]$Url, [int]$TimeoutSec = 3) {
@@ -130,11 +137,16 @@ $backendScript = Join-Path $backendDir 'src\server.js'
 $backendEnv = Join-Path $backendDir '.env'
 if (!(Test-Path $backendEnv)) { throw "backend/.env bulunamadi. KURULUM.md adimlarini izleyin." }
 $healthUrl = "http://127.0.0.1:$backendPort/api/health"
+$existingApiPid = Get-ListenPid $backendPort
 $health = Test-HttpJson $healthUrl
 if ($health -and $health.status -eq 'ok' -and $health.database -eq 'connected') {
-  Write-Host "[OK] Backend Express ($backendPort) zaten calisiyor (DB: connected)."
-  $lp = Get-ListenPid $backendPort
-  if ($lp) { $pids['backend'] = $lp; Save-Pids }
+  if (Test-OwnedProcess -ProcessId $existingApiPid -CmdPattern 'src[\\/]server\.js') {
+    Write-Host "[OK] Backend Express ($backendPort) zaten bu klasorden calisiyor (DB: connected)."
+    $pids['backend'] = $existingApiPid
+    Save-Pids
+  } else {
+    throw "Port $backendPort baska bir proje klasorune ait Backend sureci tarafindan kullaniliyor (PID: $existingApiPid). Once diger kurulumu DURDUR.bat ile kapatin."
+  }
 } else {
   $existingApiPid = Get-ListenPid $backendPort
   if ($existingApiPid) {
@@ -168,11 +180,16 @@ if ($health -and $health.status -eq 'ok' -and $health.database -eq 'connected') 
 # 3. Python FastAPI + CellposeDINO CUDA
 $aiDir = Join-Path $root 'ai_service'
 $aiHealthUrl = "http://127.0.0.1:$aiPort/health"
+$existingAiPid = Get-ListenPid $aiPort
 $aiHealth = Test-HttpJson $aiHealthUrl
 if ($aiHealth -and $aiHealth.status -eq 'ok' -and $aiHealth.model -eq 'cpdino-vitb') {
-  Write-Host "[OK] AI Servisi ($aiPort) zaten calisiyor (model: $($aiHealth.model), cihaz: $($aiHealth.device))."
-  $lp = Get-ListenPid $aiPort
-  if ($lp) { $pids['ai'] = $lp; Save-Pids }
+  if (Test-OwnedProcess -ProcessId $existingAiPid -CmdPattern 'uvicorn\s+main:app') {
+    Write-Host "[OK] AI Servisi ($aiPort) zaten bu klasorden calisiyor (model: $($aiHealth.model), cihaz: $($aiHealth.device))."
+    $pids['ai'] = $existingAiPid
+    Save-Pids
+  } else {
+    throw "Port $aiPort baska bir proje klasorune ait AI servisi tarafindan kullaniliyor (PID: $existingAiPid). Once diger kurulumu DURDUR.bat ile kapatin."
+  }
 } else {
   $existingAiPid = Get-ListenPid $aiPort
   if ($existingAiPid) { throw "Port $aiPort baska bir uygulama tarafindan kullaniliyor (PID: $existingAiPid)." }
@@ -191,19 +208,18 @@ if ($aiHealth -and $aiHealth.status -eq 'ok' -and $aiHealth.model -eq 'cpdino-vi
   Write-Host "[OK] AI Servisi ($aiPort) hazir (cihaz: $($aiHealth.device), PID: $($pids['ai']))."
 }
 
-# 4. Frontend (Go Live zaten aciksa dokunma; degilse yerel statik sunucu baslat)
+# 4. Frontend (yalnizca bu proje klasorune ait serve-frontend.js kabul edilir)
 $feScript = Join-Path $backendDir 'scripts\serve-frontend.js'
 if (Test-FrontendReady $frontendPort) {
-  Write-Host "[OK] Frontend ($frontendPort) zaten calisiyor."
   $fp = Get-ListenPid $frontendPort
-  $fProc = if ($fp) { Get-CimInstance Win32_Process -Filter "ProcessId = $fp" -ErrorAction SilentlyContinue } else { $null }
-  if ($fProc -and $fProc.CommandLine -match $rootRegex -and $fProc.CommandLine -match 'serve-frontend\.js') {
+  if (Test-OwnedProcess -ProcessId $fp -CmdPattern 'serve-frontend\.js') {
+    Write-Host "[OK] Frontend ($frontendPort) zaten bu klasorden calisiyor."
     $pids['frontend'] = $fp
     $pids['frontendExternal'] = $false
+    Save-Pids
   } else {
-    $pids['frontendExternal'] = $true
+    throw "Port $frontendPort baska bir proje klasoru veya harici sunucu tarafindan kullaniliyor (PID: $fp). Once diger sunucuyu kapatin."
   }
-  Save-Pids
 } else {
   $existingFePid = Get-ListenPid $frontendPort
   if ($existingFePid) { throw "Port $frontendPort baska bir uygulama tarafindan kullaniliyor (PID: $existingFePid)." }

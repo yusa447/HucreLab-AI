@@ -46,14 +46,20 @@ $pgCtl = Join-Path $pgBinDir 'pg_ctl.exe'
 $pgPid = Get-ListenPid $pgPort
 $pgState = 'KAPALI'
 $pgDetail = 'Port dinlenmiyor'
-if ((Test-Path $pgCtl) -and (Test-Path $pgDataDir)) {
+if (($pgDataDir -match '\.local[\\/]pgdata$') -and (Test-Path $pgCtl) -and (Test-Path $pgDataDir)) {
   & $pgCtl -D $pgDataDir status 2>&1 | Out-Null
   if ($LASTEXITCODE -eq 0 -and $pgPid) {
     $pgState = 'CALISIYOR'
     $pgDetail = "PID $pgPid (pg_ctl ok)"
   } elseif ($pgPid) {
-    $pgState = 'CAKISMA'
-    $pgDetail = "Portta baska surec (PID $pgPid)"
+    $pgProc = Get-Process -Id $pgPid -ErrorAction SilentlyContinue
+    if ($pgProc -and $pgProc.ProcessName -eq 'postgres') {
+      $pgState = 'CALISIYOR'
+      $pgDetail = "PID $pgPid (sistem servisi)"
+    } else {
+      $pgState = 'CAKISMA'
+      $pgDetail = "Portta baska surec (PID $pgPid)"
+    }
   }
 } elseif ($pgPid) {
   $pgProc = Get-Process -Id $pgPid -ErrorAction SilentlyContinue

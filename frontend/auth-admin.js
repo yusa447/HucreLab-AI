@@ -734,16 +734,45 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
       uBody.replaceChildren();
       for (const u of items) {
         const tr = document.createElement('tr');
-        for (const val of [
-          u.kullanici_adi || u.eski_kullanici_adi || '—',
-          u.eposta || '—',
-          USER_TYPE_LABELS[u.kullanici_turu] || u.kullanici_turu,
-          ROLE_LABELS[u.sistem_yetkisi] || u.sistem_yetkisi,
-          formatLoginMethod(u),
-          new Date(u.olusturulma_tarihi).toLocaleString('tr-TR'),
-        ]) {
+        const userTd = document.createElement('td');
+        const uname = u.kullanici_adi || u.eski_kullanici_adi || '—';
+        if (u.aktif === false) {
+          const del = document.createElement('del');
+          del.textContent = uname;
+          userTd.append(del);
+        } else {
+          const strong = document.createElement('strong');
+          strong.textContent = uname;
+          userTd.append(strong);
+          if (u.eski_kullanici_adi && u.kullanici_adi && u.eski_kullanici_adi !== u.kullanici_adi) {
+            userTd.append(' (');
+            const delOld = document.createElement('del');
+            delOld.textContent = u.eski_kullanici_adi;
+            userTd.append(delOld, ')');
+          }
+        }
+        tr.append(userTd);
+
+        const userCells = [
+          { text: u.eposta || '—' },
+          { text: USER_TYPE_LABELS[u.kullanici_turu] || u.kullanici_turu, italic: true },
+          { text: ROLE_LABELS[u.sistem_yetkisi] || u.sistem_yetkisi, underline: u.sistem_yetkisi === 'yonetici' },
+          { text: formatLoginMethod(u) },
+          { text: new Date(u.olusturulma_tarihi).toLocaleString('tr-TR') },
+        ];
+        for (const c of userCells) {
           const td = document.createElement('td');
-          td.textContent = val;
+          if (c.italic) {
+            const em = document.createElement('em');
+            em.textContent = c.text;
+            td.append(em);
+          } else if (c.underline) {
+            const uEl = document.createElement('u');
+            uEl.textContent = c.text;
+            td.append(uEl);
+          } else {
+            td.textContent = c.text;
+          }
           tr.append(td);
         }
         uBody.append(tr);
@@ -786,18 +815,33 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
       for (const a of items) {
         const tr = document.createElement('tr');
         const dsLabel = a.veri_seti_kodu ? String(a.veri_seti_kodu).toUpperCase() : 'Kullanıcı';
-        for (const val of [
-          new Date(a.olusturulma_tarihi).toLocaleString('tr-TR'),
-          a.kullanici_adi || a.eposta || 'V1 Anonim Kayıt',
-          a.analiz_adi || '—',
-          dsLabel,
-          a.model_adi,
-          a.cihaz,
-          fmt.format(a.hucre_sayisi),
-          `${fmt.format(a.cikarim_suresi_sn)} sn`,
-        ]) {
+        const analysisCells = [
+          { text: new Date(a.olusturulma_tarihi).toLocaleString('tr-TR') },
+          { text: a.kullanici_adi || a.eposta || 'V1 Anonim Kayıt' },
+          { text: a.analiz_adi || '—', strong: Boolean(a.analiz_adi) },
+          { text: dsLabel },
+          { text: a.model_adi, strong: true },
+          { text: a.cihaz, italic: true },
+          { text: fmt.format(a.hucre_sayisi), strong: true },
+          { text: `${fmt.format(a.cikarim_suresi_sn)} sn`, underline: true },
+        ];
+        for (const c of analysisCells) {
           const td = document.createElement('td');
-          td.textContent = val;
+          if (c.strong) {
+            const s = document.createElement('strong');
+            s.textContent = c.text;
+            td.append(s);
+          } else if (c.italic) {
+            const em = document.createElement('em');
+            em.textContent = c.text;
+            td.append(em);
+          } else if (c.underline) {
+            const uEl = document.createElement('u');
+            uEl.textContent = c.text;
+            td.append(uEl);
+          } else {
+            td.textContent = c.text;
+          }
           tr.append(td);
         }
         aBody.append(tr);

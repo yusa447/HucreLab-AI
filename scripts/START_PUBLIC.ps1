@@ -156,7 +156,7 @@ function Cleanup-PartialStart {
   foreach ($procId in $startedPids) {
     Stop-ProcessTree -RootPid $procId
   }
-  if ($startedPgHere) {
+  if ($startedPgHere -and ($pgDataDir -match '\.local[\\/]pgdata$')) {
     $pgCtlLocal = Join-Path $pgBinDir 'pg_ctl.exe'
     if ((Test-Path $pgCtlLocal) -and (Test-Path $pgDataDir)) {
       try { & $pgCtlLocal -D $pgDataDir -m fast stop 2>&1 | Out-Null } catch {}

@@ -237,6 +237,17 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
 export function createLabRoutes({ db = pool } = {}) {
   const router = express.Router();
 
+  // Normal oturum açmış kullanıcılar için salt okunur kurmaca eğitim laboratuvarı rehberi
+  // (Yalnızca izinli alanlar döndürülür; güncelleme yalnızca yöneticiye açıktır.)
+  router.get('/directory', requireAuth, async (_req, res) => {
+    const { rows } = await db.query(
+      `SELECT id, ad, ornek_sayisi, to_char(kurulus_tarihi, 'YYYY-MM-DD') AS kurulus_tarihi,
+              gorsel_url, adres, telefon, aciklama
+       FROM arastirma_laboratuvarlari WHERE aktif = true ORDER BY id`
+    );
+    res.json({ data: rows });
+  });
+
   // V2: Kurmaca araştırma laboratuvarı yönetimi yalnızca yönetici yetkisine açıktır.
   router.get('/', requireAuth, requireAdmin, async (_req, res) => {
     const { rows } = await db.query(
