@@ -1,3 +1,4 @@
+import {analysisType,analysisTypeSql} from './analysis-type.js';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,7 +48,7 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
       db.query(
         `SELECT h.id, h.olusturulma_tarihi, h.model_adi, h.cihaz, h.hucre_sayisi, h.genislik, h.yukseklik,
                 h.cikarim_suresi_sn, h.on_plan_yuzdesi, h.analiz_adi, h.arastirmaci_notlari,
-                h.veri_seti_kodu, h.ornek_kimligi,
+                h.veri_seti_kodu, h.ornek_kimligi, h.he_ozeti,
                 k.kullanici_adi, k.eposta
          FROM hucre_analizleri h
          LEFT JOIN kullanicilar k ON k.id = h.kullanici_id
@@ -175,6 +176,7 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
 
   // Sunucu taraflı filtreli ve sayfalı analiz kayıtları (200 sınırı olmadan tüm kayıtlar)
   router.get('/analyses', requireAuth, requireAdmin, async (req, res) => {
+    const type=analysisType(req.query?.type); if(!type)return res.status(400).json({error:'Geçersiz analiz türü.'});
     const q = String(req.query?.q || '').trim();
     const dataset = String(req.query?.dataset || '').trim().toLowerCase();
     const fromDate = String(req.query?.from || '').trim();
@@ -185,14 +187,14 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
     const pageSize = Number.isInteger(rawSize) && rawSize >= 1 ? Math.min(rawSize, 50) : 15;
 
     const params = [];
-    const where = [];
+    const where = [analysisTypeSql(type,'h.')];
     if (q) {
       params.push(`%${q}%`);
       const idx = params.length;
       where.push(`(coalesce(k.kullanici_adi, '') ILIKE $${idx} OR coalesce(k.eposta, '') ILIKE $${idx} OR coalesce(h.analiz_adi, '') ILIKE $${idx})`);
     }
     if (dataset === 'custom') {
-      where.push(`coalesce(h.veri_seti_kodu, '') = ''`);
+      where.push(`coalesce(h.veri_seti_kodu, '') IN ('', 'upload')`);
     } else if (dataset) {
       params.push(dataset);
       where.push(`lower(coalesce(h.veri_seti_kodu, '')) = $${params.length}`);
@@ -219,7 +221,7 @@ export function createAdminRoutes({ db = pool, fetcher = fetch } = {}) {
     const rowsRes = await db.query(
       `SELECT h.id, h.olusturulma_tarihi, h.model_adi, h.cihaz, h.hucre_sayisi, h.genislik, h.yukseklik,
               h.cikarim_suresi_sn, h.on_plan_yuzdesi, h.analiz_adi, h.arastirmaci_notlari,
-              h.veri_seti_kodu, h.ornek_kimligi,
+              h.veri_seti_kodu, h.ornek_kimligi, h.he_ozeti,
               k.kullanici_adi, k.eposta
        FROM hucre_analizleri h
        LEFT JOIN kullanicilar k ON k.id = h.kullanici_id

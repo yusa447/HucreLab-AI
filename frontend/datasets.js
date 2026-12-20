@@ -1,3 +1,4 @@
+import { TISSUE_DATASETS, tissueSample, pageTissueSamples } from './tissue-gallery.js';
 import { triggerBlobDownload } from './export-utils.js';
 
 export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) {
@@ -8,130 +9,36 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
   const apiOrigin = new URL(apiBase).origin;
 
   let sessionGen = 0;
+  let routeActive = false;
   let listSeq = 0;
   let activeDatasetId = 'bbbc009v1';
   let currentPage = 1;
   const pageSize = 12;
   let lastMeta = { total: 0, page: 1, pageSize, totalPages: 1 };
   let datasetsMeta = [];
+  let cachedEvaluation = null, heDatasets = [], pilot = null;
   let searchTimer = null;
 
-  // Kayan gerçek veri seti görselleri (ALMS #6 — Veri Setleri sayfasında)
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-  let sliderItems = [];
-  let sliderIdx = 0;
-  let sliderPaused = false;
-  let sliderTimer = null;
-
-  function stopSlider() {
-    if (sliderTimer) {
-      window.clearInterval(sliderTimer);
-      sliderTimer = null;
+  let stripRequest = 0;
+  async function loadFilmstrip() {
+    const seq = ++stripRequest, gen = sessionGen;
+    const cells = ['48hr-001-DIC','48hr-003-DIC','6hr-001-DIC','6hr-002-DIC','6hr-007-DIC'].map(name => ({name:'BBBC · '+name,src:'assets/cell/bbbc009v1/'+name+'-orig.webp'}));
+    const responses = await Promise.allSettled(['pannuke','monuseg'].map(id=>requestJson('/he-preview/'+id+'/samples?pageSize=4')));
+    if (gen !== sessionGen || seq !== stripRequest || !routeActive) return;
+    const tissues = responses.filter(r=>r.status==='fulfilled').flatMap(r=>r.value.data.samples).map(s=>({name:s.dataset_id+' · '+s.sample_id,src:fullUrl(s.urls.image)}));
+    const track = $('ds-filmstrip-track'); if (!track) return; track.replaceChildren();
+    for (let copy=0; copy<2; copy++) {
+      const group=document.createElement('div'); group.className='ds-filmstrip-group';
+      if(copy) group.setAttribute('aria-hidden','true');
+      for(const slide of [...cells,...tissues]) {
+        const card=document.createElement('div'); card.className='ds-filmstrip-item';
+        const img=document.createElement('img'); img.crossOrigin='use-credentials'; img.src=slide.src; img.alt=copy?'':slide.name; img.width=56; img.height=56;
+        const label=document.createElement('span'); label.textContent=slide.name; card.append(img,label); group.append(card);
+      }
+      track.append(group);
     }
+    track.style.animationPlayState = routeActive ? 'running' : 'paused';
   }
-
-  function showDatasetSlide(n) {
-    const stage = $('ds-slider-stage');
-    const captionEl = $('ds-img-caption');
-    if (!stage || !sliderItems.length) return;
-    sliderIdx = ((n % sliderItems.length) + sliderItems.length) % sliderItems.length;
-    const slides = stage.querySelectorAll('.img-slide');
-    slides.forEach((el, i) => {
-      const active = i === sliderIdx;
-      el.classList.toggle('is-active', active);
-      el.hidden = !active;
-    });
-    if (captionEl) captionEl.textContent = sliderItems[sliderIdx].caption;
-  }
-
-  function startSlider() {
-    stopSlider();
-    if (sliderPaused || reducedMotion.matches || sliderItems.length < 2) return;
-    sliderTimer = window.setInterval(() => showDatasetSlide(sliderIdx + 1), 4500);
-  }
-
-  function renderDatasetSlider(evalData) {
-    const stage = $('ds-slider-stage');
-    const captionEl = $('ds-img-caption');
-    if (!stage) return;
-    stage.replaceChildren();
-
-    const perImage = Array.isArray(evalData?.bbbc009v1?.per_image) ? evalData.bbbc009v1.per_image : [];
-    const fallbackImages = [
-      { image: '48hr-001-DIC.tif', stem: '48hr-001-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
-      { image: '48hr-003-DIC.tif', stem: '48hr-003-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
-      { image: '6hr-001-DIC.tif', stem: '6hr-001-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
-      { image: '6hr-002-DIC.tif', stem: '6hr-002-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
-      { image: '6hr-007-DIC.tif', stem: '6hr-007-DIC', width: 800, height: 600, predicted_cell_count: null, foreground_dice: null },
-    ];
-    const items = perImage.length >= 5 ? perImage.slice(0, 5) : fallbackImages;
-    const totalSlides = items.length * 2;
-    sliderItems = [];
-
-    items.forEach((row, idx) => {
-      const sampleNo = idx + 1;
-      const stem = row.stem || String(row.image || '').replace(/\.[^.]+$/, '');
-      const dims = row.width && row.height ? `${row.width}×${row.height} px` : '800×600 px';
-      const origSlideNo = idx * 2 + 1;
-      const segSlideNo = idx * 2 + 2;
-
-      sliderItems.push({
-        url: `assets/cell/bbbc009v1/${encodeURIComponent(stem)}-orig.webp`,
-        alt: `${row.image} — Orijinal Görüntü (BBBC009v1)`,
-        kind: 'orig',
-        badge: 'Orijinal Görüntü',
-        filename: row.image,
-        orderLabel: `Örnek ${sampleNo} / ${items.length} · Slayt ${origSlideNo} / ${totalSlides}`,
-        caption: `${origSlideNo} / ${totalSlides} · Örnek ${sampleNo}/${items.length} · ${row.image} — Orijinal Görüntü (BBBC009v1 DIC · ${dims})`,
-      });
-
-      const countStr = row.predicted_cell_count !== null && row.predicted_cell_count !== undefined
-        ? `${fmtInt.format(row.predicted_cell_count)} tahmin edilen hücre`
-        : 'cpdino-vitb çıktısı';
-      const diceStr = row.foreground_dice !== null && row.foreground_dice !== undefined
-        ? ` · Dice %${fmtPct.format(Number(row.foreground_dice) * 100)}`
-        : '';
-      sliderItems.push({
-        url: `assets/cell/bbbc009v1/${encodeURIComponent(stem)}-seg.webp`,
-        alt: `${row.image} — CellposeDINO Segmentasyon Sonucu`,
-        kind: 'seg',
-        badge: 'Segmentasyon Sonucu',
-        filename: row.image,
-        orderLabel: `Örnek ${sampleNo} / ${items.length} · Slayt ${segSlideNo} / ${totalSlides}`,
-        caption: `${segSlideNo} / ${totalSlides} · Örnek ${sampleNo}/${items.length} · ${row.image} — Segmentasyon Sonucu (CellposeDINO ViT-B · ${countStr}${diceStr})`,
-      });
-    });
-
-    for (let i = 0; i < sliderItems.length; i++) {
-      const item = sliderItems[i];
-      const div = document.createElement('div');
-      div.className = 'img-slide' + (i === 0 ? ' is-active' : '');
-      div.hidden = i !== 0;
-
-      const head = document.createElement('div');
-      head.className = 'ds-slide-head';
-      const badge = document.createElement('span');
-      badge.className = 'ds-slide-badge' + (item.kind === 'seg' ? ' is-seg' : ' is-orig');
-      badge.textContent = item.badge;
-      const fname = document.createElement('strong');
-      fname.className = 'ds-slide-filename';
-      fname.textContent = item.filename;
-      const order = document.createElement('span');
-      order.className = 'ds-slide-order muted';
-      order.textContent = item.orderLabel;
-      head.append(badge, fname, order);
-
-      const img = document.createElement('img');
-      img.src = item.url;
-      img.alt = item.alt;
-      img.loading = i < 2 ? 'eager' : 'lazy';
-      div.append(head, img);
-      stage.append(div);
-    }
-    showDatasetSlide(0);
-    startSlider();
-  }
-
   function isSessionStale(gen, expectedUserId) {
     const curId = typeof getCurrentUser === 'function' ? (getCurrentUser()?.id || null) : null;
     return gen !== sessionGen || !expectedUserId || curId !== expectedUserId;
@@ -288,8 +195,61 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
     }
   }
 
+  async function loadHeCards() {
+    const gen = sessionGen;
+    const container = $('ds-he-overview-grid');
+    if (!container) return;
+    try {
+      const payload = await requestJson('/he-preview/datasets');
+      if (gen !== sessionGen) return;
+      heDatasets = payload.data; updateCollectionOptions(datasetsMeta, heDatasets);
+      renderPerformance();
+      container.replaceChildren();
+      for (const ds of payload.data) {
+        const card = document.createElement('article');
+        card.className = 'panel ds-overview-card';
+        const media = document.createElement('div');
+        media.className = 'ds-overview-media';
+        if (ds.cover) {
+          const img = document.createElement('img');
+          img.src = fullUrl(ds.cover);
+          img.crossOrigin = 'use-credentials';
+          img.alt = `${ds.name} gerçek yerel örneği`;
+          img.loading = 'lazy';
+          media.append(img);
+        }
+        const body = document.createElement('div');
+        body.className = 'ds-overview-body';
+        const eyebrow = document.createElement('p'); eyebrow.className = 'eyebrow'; eyebrow.textContent = `H&E · ${ds.license}`;
+        const title = document.createElement('h2'); title.textContent = ds.name;
+        const chips = document.createElement('div'); chips.className = 'ds-meta-chips';
+        for (const value of [`${ds.count} yerel örnek`, ds.label_type]) {
+          const chip = document.createElement('span'); chip.className = 'ds-chip'; chip.textContent = value; chips.append(chip);
+        }
+        const note = document.createElement('p'); note.className = 'ds-bench-note'; note.textContent = ds.id === 'pannuke' ? 'Çekirdek tespiti ve sınıflandırma örnekleri.' : ds.id === 'monuseg' ? 'Çekirdek tespiti ve segmentasyon örnekleri.' : 'Etiketsiz teknik demo kesiti.';
+        const actions = document.createElement('div'); actions.className = 'ds-card-actions';
+        const gallery = document.createElement('a'); gallery.href = '#ds-gallery-section'; gallery.className = 'btn-link ds-gallery-link'; gallery.textContent = 'Galeriyi Aç';
+        gallery.addEventListener('click', e => {
+          e.preventDefault();
+          activeDatasetId = ds.id; currentPage = 1; if ($('ds-filter-dataset')) $('ds-filter-dataset').value = ds.id; if ($('ds-filter-split')) $('ds-filter-split').value = ''; if ($('ds-search')) $('ds-search').value = ''; loadSamples(); $('ds-gallery-section')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        actions.append(gallery);
+        for (const [label, href] of [['Resmî Kaynak ↗', ds.official_source], ['Dosya Kaynağı · Hugging Face ↗', ds.download_source]]) {
+          if (!href) continue;
+          const link = document.createElement('a'); link.href = href; link.target = '_blank'; link.rel = 'noopener noreferrer';
+          link.className = 'btn-link secondary-link'; link.textContent = label; actions.append(link);
+        }
+        body.append(eyebrow, title, chips, note, actions);
+        card.append(media, body); container.append(card);
+      }
+      if ($('ds-he-status')) $('ds-he-status').textContent = '';
+    } catch (error) {
+      if (gen === sessionGen && $('ds-he-status')) $('ds-he-status').textContent = `Yerel H&E kataloğu yüklenemedi: ${error.message}`;
+    }
+  }
+
   function renderSamples(items, meta) {
-    lastMeta = meta;
+    lastMeta = meta; currentPage = meta.page;
     const grid = $('ds-samples-grid');
     const emptyEl = $('ds-samples-empty');
     const statusEl = $('ds-gallery-status');
@@ -325,6 +285,7 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
       const thumbWrap = document.createElement('div');
       thumbWrap.className = 'ds-sample-thumb-wrap';
       const img = document.createElement('img');
+      img.crossOrigin = 'use-credentials';
       img.src = fullUrl(s.urls.thumb);
       img.alt = `${s.filename} (${s.context_label})`;
       img.loading = 'lazy';
@@ -346,18 +307,18 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
 
       const specs = document.createElement('p');
       specs.className = 'ds-sample-specs';
-      specs.textContent = `${s.width} × ${s.height} px · ${s.bit_depth}-bit · ${formatBytes(s.bytes)}`;
+      specs.textContent = s.is_he ? `${s.width} × ${s.height} px · RGB · H&E` : `${s.width} × ${s.height} px · ${s.bit_depth}-bit · ${formatBytes(s.bytes)}`;
 
       const srcP = document.createElement('p');
       srcP.className = 'ds-sample-source';
-      srcP.textContent = `${s.context_label} · ${ds?.license || 'CC0 1.0'}`;
+      srcP.textContent = `${s.context_label} · ${ds?.license || s.license || 'CC0 1.0'}`;
 
       const btns = document.createElement('div');
       btns.className = 'ds-sample-actions';
 
       const viewBtn = document.createElement('button');
       viewBtn.type = 'button';
-      viewBtn.className = 'secondary ds-mini-btn';
+      viewBtn.className = 'secondary ds-mini-btn ds-gallery-inspect';
       viewBtn.textContent = 'Görüntüyü İncele';
       viewBtn.addEventListener('click', () => {
         openModal({
@@ -366,30 +327,16 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
           imgUrl: fullUrl(s.urls.preview),
           note: s.bit_depth === 16
             ? 'Önizleme için 16-bit floresan görüntü kontrast gerilerek PNG’ye dönüştürülmüştür; "Analiz Et" ve "İndir" orijinal 16-bit TIFF dosyasını kullanır.'
-            : `Kaynak: ${ds?.citation || 'Broad Bioimage Benchmark Collection'} (${ds?.license || 'CC0 1.0'}).`,
-        });
-      });
-
-      const refBtn = document.createElement('button');
-      refBtn.type = 'button';
-      refBtn.className = 'secondary ds-mini-btn';
-      refBtn.textContent = 'Referansı Gör';
-      refBtn.addEventListener('click', () => {
-        openModal({
-          title: `${s.ref_filename} — Referans Etiket`,
-          subtitle: `${ds?.reference_format || 'Referans'} · ${s.width} × ${s.height} px`,
-          imgUrl: fullUrl(s.urls.ref_preview),
-          note: s.dataset_id === 'bbbc009v1'
-            ? 'BBBC009v1 referansı 1-bit el çizimi ikili kontur TIFF dosyasıdır (mavi dolgu + sarı kontur önizlemesi).'
-            : 'BBBC039v1 referansı çekirdek örnek (instance) kodlu PNG maskesidir; görsel inceleme için renklendirilmiştir.',
+            : `Kaynak: ${ds?.citation || s.source || 'Broad Bioimage Benchmark Collection'} (${ds?.license || s.license || 'CC0 1.0'}).`,
         });
       });
 
       const analyzeBtn = document.createElement('button');
       analyzeBtn.type = 'button';
       analyzeBtn.className = 'ds-mini-btn';
-      analyzeBtn.textContent = 'Analiz Et';
+      analyzeBtn.textContent = s.dataset_id === 'cmu' ? 'Önizlemeyi Aç' : 'Analiz Et';
       analyzeBtn.addEventListener('click', () => {
+        if (s.is_he) { document.dispatchEvent(new CustomEvent('he-open-sample', { detail: s })); return; }
         if (typeof onAnalyzeSample === 'function') {
           onAnalyzeSample({
             datasetId: s.dataset_id,
@@ -429,13 +376,57 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
         }
       });
 
-      btns.append(viewBtn, refBtn, analyzeBtn, dlBtn);
+      btns.append(viewBtn, analyzeBtn, dlBtn);
       info.append(fname, specs, srcP, btns);
       card.append(thumbWrap, info);
       grid.append(card);
     }
   }
 
+  function updateCollectionOptions(cells, tissues) {
+    const select=$('ds-filter-dataset'); if(!select)return;
+    for(const option of select.options) {
+      const ds=[...cells,...tissues].find(d=>(d.id||d.dataset_id)===option.value);
+      const names={bbbc009v1:'BBBC009v1',bbbc039v1:'BBBC039v1',pannuke:'PanNuke',monuseg:'MoNuSeg',cmu:'CMU-1-Small-Region'};
+      if(names[option.value]) option.textContent=names[option.value]+' ('+(ds?.count ?? ds?.image_count ?? '—')+')';
+    }
+  }
+  function renderPerformance() {
+    const he=$('ds-performance-model')?.value==='cellvit';
+    const set=(id,value)=>{if($(id))$(id).textContent=value;};
+    const pct=value=>value==null?'Kayıtlı değil':'%'+fmtPct.format(value*100);
+    if($('ds-cellpose-tech'))$('ds-cellpose-tech').hidden=he;
+    if($('ds-cellvit-tech'))$('ds-cellvit-tech').hidden=!he;
+    const labels=he?['Kullanılan Model','Ölçülen Görüntü','Çekirdek Tespiti F1','Eşleşen Maskelerin Ortalama IoU’su','Bulunan ve Doğru Sınıflandırılan Çekirdek']:['Kullanılan Model','Test Edilen Görüntü','Ortalama Dice','Ortalama IoU','Ort. GPU Çıkarım Süresi'];
+    ['model','images','score','overlap','final'].forEach((key,i)=>set('ds-perf-label-'+key,labels[i]));
+    if($('ds-perf-metrics'))$('ds-perf-metrics').setAttribute('aria-label',he?'CellViT PanNuke teknik pilot metrikleri':'BBBC009v1 değerlendirme metrikleri');
+    set('ds-perf-eyebrow',he?'PANNUKE · KAYITLI TEKNİK PİLOT':'BBBC009V1 BAĞIMSIZ DEĞERLENDİRME · GERÇEK DENEY SONUÇLARI');
+    set('ds-tech-summary',he?'Teknik Test Sonuçları — CellViT PanNuke Pilotu':'Teknik Test Sonuçları — Cellpose Örnek #9 (Sabit CPU / GPU Referans Testi)');
+    if(!he){
+      set('ds-perf-note','Bu sonuçlar yalnızca BBBC009v1 (5 DIC görüntü) bağımsız deneyine aittir; canlı donanım durumundan ayrıdır. BBBC039v1 (200 floresan çekirdek) için toplu performans metriği ölçülmemiştir; klinik teşhis iddiası yapılmaz.');
+      renderEvaluationSummary(cachedEvaluation);return;
+    }
+    set('ds-perf-model','CellViT-256-x40-AMP');
+    set('ds-perf-images',pilot?pilot.sample_count+' PanNuke pilot örneği':'Kayıtlı değil');
+    set('ds-perf-dice',pct(pilot?.detection_f1));
+    set('ds-perf-iou',pct(pilot?.mean_matched_iou));
+    set('ds-perf-gpu-time',pilot?.end_to_end_correct!=null&&pilot?.end_to_end_total_ref!=null?pilot.end_to_end_correct+'/'+pilot.end_to_end_total_ref+' ('+pct(pilot.end_to_end_ratio)+')':'Kayıtlı değil');
+    set('ds-perf-condition','Hazır CellViT-256-x40-AMP modelinin kayıtlı PanNuke teknik pilotudur. Ölçülen pilot örnekleri, bağlı yerel kataloğun tamamını temsil etmez.');
+    set('ds-perf-note',pilot?.disclaimer||'Teknik pilot kaydı yüklenemedi; bağımsız test veya klinik başarı iddiası değildir.');
+    const lines=[];
+    if(pilot)lines.push(pilot.title, 'Ölçülen görüntü: '+pilot.sample_count+' PanNuke pilot örneği',
+      'Referans çekirdek: '+pilot.total_ref_nuclei+' · Tahmin çekirdek: '+pilot.total_pred_nuclei,
+      'Tespit hassasiyeti: '+pct(pilot.detection_precision)+' · Duyarlılık: '+pct(pilot.detection_recall),
+      'Eşleşen maskelerin ortalama IoU’su: '+pct(pilot.mean_matched_iou),
+      'Bulunan ve doğru sınıflandırılan çekirdek: '+pilot.end_to_end_correct+'/'+pilot.end_to_end_total_ref+' ('+pct(pilot.end_to_end_ratio)+')');
+    lines.push('Bağlı veri setleri (ölçülen pilot görüntü sayısından ayrı):');
+    for(const ds of heDatasets)lines.push(ds.id==='pannuke'?'PanNuke: '+ds.count+' örnek':ds.id==='monuseg'?'MoNuSeg: '+ds.count+' örnek · Toplu ölçüm yok':ds.id==='cmu'?'CMU: '+ds.count+' kesit · Etiketsiz teknik örnek':ds.name+': '+ds.count+' örnek');
+    if($('ds-he-performance-data'))$('ds-he-performance-data').replaceChildren(...lines.map(line=>{const p=document.createElement('p');p.textContent=line;return p;}));
+  }
+  async function loadPilot() {
+    const gen=sessionGen;try { const data=await requestJson('/he-preview/pannuke/samples?page=1&pageSize=1');if(gen!==sessionGen)return;pilot=data.data.pilot_summary;renderPerformance();}catch{if(gen===sessionGen&&$('ds-he-performance-data'))$('ds-he-performance-data').textContent='Yerel teknik pilot kaydı yüklenemedi.';}
+  }
+  $('ds-performance-model')?.addEventListener('change',renderPerformance);
   function renderEvaluationSummary(evalData) {
     const b = evalData?.bbbc009v1;
     if (!b) {
@@ -474,8 +465,10 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
       if ($('ds-kpi-images')) $('ds-kpi-images').textContent = fmtInt.format(sum.image_count || 0);
       if ($('ds-kpi-refs')) $('ds-kpi-refs').textContent = fmtInt.format(sum.reference_count || 0);
       if ($('ds-kpi-modalities')) $('ds-kpi-modalities').textContent = fmtInt.format(sum.microscopy_count || 0);
-      renderEvaluationSummary(d.evaluation);
-      renderDatasetSlider(d.evaluation);
+      cachedEvaluation = d.evaluation;
+      renderPerformance();
+      updateCollectionOptions(d.datasets || [], heDatasets);
+
 
       datasetsMeta = Array.isArray(d.datasets) ? d.datasets : [];
       if (!d.ready || !datasetsMeta.length) {
@@ -514,9 +507,19 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
     if (q) params.set('q', q);
     if (split) params.set('split', split);
 
+    if ($('ds-filter-split')) $('ds-filter-split').disabled = TISSUE_DATASETS.has(dsId);
+    $('ds-samples-grid')?.replaceChildren();
     if ($('ds-gallery-status')) $('ds-gallery-status').textContent = 'Veri seti görüntüleri yükleniyor…';
     try {
-      const res = await requestJson(`/datasets/${encodeURIComponent(dsId)}/samples?${params.toString()}`);
+      let res;
+      if (TISSUE_DATASETS.has(dsId)) {
+        let samples;
+        if (dsId === 'cmu') {
+          const m = (await requestJson('/he-preview/metadata')).data;
+          samples = [{ sample_id: m.sample_id, dataset_id: 'cmu', original_sample_id: m.sample_filename, width: m.width, height: m.height, tissue: 'Etiketsiz teknik demo', has_reference: false, source: 'OpenSlide Aperio', urls: { image: m.urls.original_image } }];
+        } else samples = (await requestJson('/he-preview/' + dsId + '/samples')).data.samples;
+        res = pageTissueSamples(samples.map(tissueSample), { query: q, page: currentPage, pageSize });
+      } else res = await requestJson(`/datasets/${encodeURIComponent(dsId)}/samples?${params.toString()}`);
       if (seq !== listSeq || isSessionStale(gen, expectedUserId)) return;
       renderSamples(Array.isArray(res.data) ? res.data : [], res.meta || { total: 0, page: 1, pageSize, totalPages: 1 });
     } catch (err) {
@@ -528,23 +531,14 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
   function reset() {
     sessionGen++;
     listSeq++;
-    stopSlider();
-    sliderItems = [];
-    sliderIdx = 0;
-    sliderPaused = false;
-    if ($('ds-img-toggle')) {
-      $('ds-img-toggle').textContent = 'Durdur';
-      $('ds-img-toggle').setAttribute('aria-pressed', 'false');
-    }
-    $('ds-slider-stage')?.replaceChildren();
-    if ($('ds-img-caption')) $('ds-img-caption').textContent = '';
+    routeActive = false; stripRequest++; $('ds-filmstrip-track')?.replaceChildren();
     if (searchTimer) {
       window.clearTimeout(searchTimer);
       searchTimer = null;
     }
     activeDatasetId = 'bbbc009v1';
     currentPage = 1;
-    datasetsMeta = [];
+    datasetsMeta = []; cachedEvaluation=null; heDatasets=[]; pilot=null;
     closeModal();
     $('ds-overview-grid')?.replaceChildren();
     $('ds-samples-grid')?.replaceChildren();
@@ -592,27 +586,6 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
     }
   });
 
-  $('ds-img-prev')?.addEventListener('click', () => {
-    showDatasetSlide(sliderIdx - 1);
-    startSlider();
-  });
-
-  $('ds-img-next')?.addEventListener('click', () => {
-    showDatasetSlide(sliderIdx + 1);
-    startSlider();
-  });
-
-  $('ds-img-toggle')?.addEventListener('click', () => {
-    sliderPaused = !sliderPaused;
-    const btn = $('ds-img-toggle');
-    if (btn) {
-      btn.textContent = sliderPaused ? 'Devam Et' : 'Durdur';
-      btn.setAttribute('aria-pressed', String(sliderPaused));
-    }
-    if (sliderPaused) stopSlider();
-    else startSlider();
-  });
-
   $('ds-jump-perf')?.addEventListener('click', () => {
     $('ds-model-performance')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
@@ -629,10 +602,14 @@ export function initDatasets(apiBase, { getCurrentUser, onAnalyzeSample } = {}) 
 
   return {
     onRoute(key, { scrollTarget = null } = {}) {
+      routeActive = key === 'datasets';
       if (key === 'datasets') {
         loadOverview({ scrollTarget });
+        loadHeCards();
+        loadFilmstrip();
+        loadPilot();
       } else {
-        stopSlider();
+        stripRequest++; if ($('ds-filmstrip-track')) $('ds-filmstrip-track').style.animationPlayState = 'paused';
       }
     },
     reset,

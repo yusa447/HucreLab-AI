@@ -1,0 +1,54 @@
+/* Scoped layout corrections; state/authorization handlers remain in their modules. */
+#ds-model-performance .ds-perf-metric { min-width:0; }
+#ds-model-performance .ds-perf-label, #ds-model-performance .ds-perf-value { overflow-wrap:anywhere; }
+#ds-model-performance .ds-perf-value { margin-top:auto; }
+#ds-gallery-section .ds-sample-actions .ds-gallery-inspect { grid-column:1 / -1; }
+#ds-gallery-section .ds-sample-actions > button { min-width:0; max-width:100%; white-space:normal; }
+#view-he-preview .he-dist-split { display:block; }
+#view-he-preview .he-dist-row { display:grid; grid-template-columns:minmax(140px,1.2fr) minmax(65px,2fr) 56px 76px 85px; align-items:center; gap:12px; padding:12px 0; }
+#view-he-preview .he-dist-heading { font-size:13px; border-bottom:1px solid #b9cbdc; }
+#view-he-preview .he-dist-heading > :nth-child(n+3) { text-align:right; }
+#view-he-preview .he-dist-count, #view-he-preview .he-dist-share { text-align:right; font-variant-numeric:tabular-nums; }
+#view-he-preview .he-dist-label { min-width:0; overflow-wrap:anywhere; }
+#view-he-preview .he-dist-bar-track { margin:0; width:100%; }
+#view-he-preview .cells-export-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+#view-he-preview .cells-export-actions button { min-height:46px; margin:0; padding:10px 16px; box-sizing:border-box; }
+#view-he-preview .he-picker-filters { display:flex; flex-direction:column; }
+#view-he-preview .he-picker-filters label { flex:auto; color:inherit; }
+#view-he-preview #he-picker-sample { min-width:0; max-width:100%; }
+#view-datasets .ds-filmstrip { overflow:hidden; max-width:100%; min-width:0; border-radius:12px; margin:0 0 22px; border:1px solid #c8d8e8; }
+#view-datasets .ds-filmstrip-track { display:flex; width:max-content; animation:ds-filmstrip-flow 100s linear infinite; }
+#view-datasets .ds-filmstrip-group { display:flex; flex:none; gap:12px; padding:10px 12px 10px 0; }
+#view-datasets .ds-filmstrip-item { display:flex; flex:none; align-items:center; width:190px; gap:8px; padding:6px; background:#f4f8ff; color:#173d79; border-radius:9px; box-sizing:border-box; }
+#view-datasets .ds-filmstrip-item img { width:56px; height:56px; object-fit:cover; border-radius:6px; }
+#view-datasets .ds-filmstrip-item span { font-size:12px; overflow-wrap:anywhere; }
+@keyframes ds-filmstrip-flow { to { transform:translateX(-50%); } }
+@media(prefers-reduced-motion:reduce) { #view-datasets .ds-filmstrip-track { animation:none; } }
+@media(max-width:700px) {
+  #view-he-preview .he-dist-row { grid-template-columns:minmax(20px,1fr) 35px 55px 72px; gap:6px; }
+  #view-he-preview .he-dist-label { grid-column:1 / -1; }
+  #view-he-preview .he-dist-heading > :first-child { grid-column:1 / -1; }
+  #view-he-preview .he-dist-share { overflow-wrap:anywhere; font-size:12px; }
+  #view-he-preview .cells-export-actions button { max-width:100%; white-space:normal; }
+}
+#view-account .acc-hero-actions { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+#view-account .acc-hero-actions > :is(button,label) { display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box; min-height:46px; height:46px; padding:10px 16px; margin:0; line-height:1.2; }
+#view-account .acc-google-link-wrap { display:flex; flex-direction:column; align-items:flex-start; gap:14px; margin-bottom:14px; }
+#view-account .acc-google-link-wrap > * { margin:0; }
+#view-account .acc-reauth-form { width:100%; }
+#view-datasets .history-header-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; }
+#view-datasets .history-header-actions > :is(a,button) { display:inline-flex; align-items:center; justify-content:center; min-height:46px; margin:0; padding:10px 16px; box-sizing:border-box; }
+#view-datasets .ds-gallery-link { display:inline-flex; align-items:center; justify-content:center; border:1px solid #2563eb; border-radius:9px; padding:10px 16px; min-height:44px; color:#173d79; background:#edf4ff; text-decoration:none; }
+#view-datasets .ds-dual-sliders { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; }
+#view-datasets .ds-dual-sliders > section { min-width:0; }
+#view-datasets .ds-dual-sliders .ds-perf-head { flex-wrap:wrap; }
+#view-datasets #ds-tissue-stage img { max-width:100%; height:280px; object-fit:contain; display:block; margin:auto; }
+#view-datasets .ds-sample-name { overflow-wrap:anywhere; }
+#view-admin .admin-services-grid { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+#view-he-preview #he-dropzone { cursor:pointer; margin-bottom:16px; }
+#view-he-preview #he-dropzone[aria-disabled="true"] { opacity:.6; cursor:wait; }
+@media(max-width:700px) {
+  #view-datasets .ds-dual-sliders { grid-template-columns:minmax(0,1fr); }
+  #view-account .acc-hero-actions > :is(button,label) { max-width:100%; height:auto; }
+  #view-datasets .img-slider-controls { flex-wrap:wrap; }
+}

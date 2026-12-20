@@ -1,4 +1,8 @@
-import { buildMultiCsvBlob, buildMultiXlsxBlob, triggerBlobDownload } from './export-utils.js';
+import { triggerBlobDownload } from './export-utils.js';
+
+import { analysisMetrics, isTissueRecord } from './analysis-record.js';
+
+import {datasetSample,renderClassTable,recordExportBlob} from './record-table.js';
 
 const DONUT_CIRC = 2 * Math.PI * 54;
 const MISSING_LABEL = 'Kayıtlı değil';
@@ -10,6 +14,8 @@ export function initHistory(api, { getCurrentUser } = {}) {
   const fmtPct = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
 
   let sessionGen = 0;
+  let filterGen = 0;
+  const currentType=()=>$('hist-type')?.value || 'all';
   let summarySeq = 0;
   let tableSeq = 0;
   let detailSeq = 0;
@@ -72,26 +78,8 @@ export function initHistory(api, { getCurrentUser } = {}) {
     return MISSING_LABEL;
   }
 
-  function toExportRecord(r) {
-    return {
-      id: r.id ?? null,
-      analiz_adi: r.analiz_adi || '',
-      analiz_tarihi: r.olusturulma_tarihi ? formatDateTr(r.olusturulma_tarihi) : '',
-      dosya_adi: '', // Gizlilik gereği ham dosya adları veritabanında saklanmaz.
-      model: r.model_adi || '',
-      cihaz: r.cihaz || '',
-      hucre_sayisi: r.hucre_sayisi !== null && r.hucre_sayisi !== undefined ? Number(r.hucre_sayisi) : null,
-      cikarim_suresi_sn: r.cikarim_suresi_sn !== null && r.cikarim_suresi_sn !== undefined ? Number(r.cikarim_suresi_sn) : null,
-      kaplama_orani_yuzde: r.on_plan_yuzdesi !== null && r.on_plan_yuzdesi !== undefined ? Number(r.on_plan_yuzdesi) : null,
-      ortalama_hucre_alani_px: r.ortalama_hucre_alani_px !== null && r.ortalama_hucre_alani_px !== undefined ? Number(r.ortalama_hucre_alani_px) : null,
-      genislik: r.genislik !== null && r.genislik !== undefined ? Number(r.genislik) : null,
-      yukseklik: r.yukseklik !== null && r.yukseklik !== undefined ? Number(r.yukseklik) : null,
-      arastirmaci_notlari: r.arastirmaci_notlari || '',
-    };
-  }
-
   function buildFilterQuery({ exportAll = false, pageOverride = null } = {}) {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({type:currentType()});
     const q = ($('hist-search')?.value || '').trim();
     const from = ($('hist-from')?.value || '').trim();
     const to = ($('hist-to')?.value || '').trim();
@@ -249,6 +237,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
   }
 
   function renderSummary(data) {
+    if($('hist-kpi-cells-label'))$('hist-kpi-cells-label').textContent=currentType()==='tissue'?'Toplam Tahmini Çekirdek':currentType()==='cell'?'Toplam Tahmin Edilen Hücre':'Toplam Tahmin Edilen Hücre / Çekirdek';
     const st = data.stats || {};
     if ($('hist-kpi-total')) $('hist-kpi-total').textContent = fmtInt.format(st.totalAnalyses || 0);
     if ($('hist-kpi-cells')) $('hist-kpi-cells').textContent = fmtInt.format(st.totalCells || 0);
@@ -315,13 +304,8 @@ export function initHistory(api, { getCurrentUser } = {}) {
         ['Analiz ID', `#${r.id}`],
         ['Analiz Tarihi', formatDateTr(r.olusturulma_tarihi)],
         ['Analiz Adı', r.analiz_adi || MISSING_LABEL],
-        ['Model', r.model_adi || MISSING_LABEL],
-        ['Cihaz', r.cihaz || MISSING_LABEL],
-        ['Tahmin Edilen Hücre', formatOptionalNum(r.hucre_sayisi, '', fmtInt)],
-        ['Çıkarım Süresi', formatOptionalNum(r.cikarim_suresi_sn, ' sn', fmtDec)],
-        ['Görüntü Çözünürlüğü', formatResolution(r)],
-        ['Hücre Kaplama Alanı', r.on_plan_yuzdesi !== null && r.on_plan_yuzdesi !== undefined ? `%${fmtPct.format(Number(r.on_plan_yuzdesi))}` : MISSING_LABEL],
-        ['Ortalama Hücre Alanı', formatOptionalNum(r.ortalama_hucre_alani_px, ' px²', fmtDec)],
+        ['Veri Seti / Örnek',datasetSample(r)],
+        ...analysisMetrics(r,{includeClasses:false}),
         ['Araştırmacı Notları', r.arastirmaci_notlari || MISSING_LABEL],
       ];
 
@@ -336,9 +320,10 @@ export function initHistory(api, { getCurrentUser } = {}) {
         box.append(dt, dd);
         dl.append(box);
       }
-      body.append(dl);
+      body.append(dl); renderClassTable(body,r);
       panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     } catch (err) {
+      if (seq !== detailSeq || isSessionStale(gen, expectedUserId)) return;
       body.replaceChildren();
       const errP = document.createElement('p');
       errP.className = 'notice error';
@@ -348,7 +333,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
   }
 
   // --- Yan Yana 2 Analiz Karşılaştırma Paneli (SVG Donut Grafik ile) ---
-  function buildMiniDonut(fgPercent) {
+  function buildMiniDonut(fgPercent, tissue = false) {
     if (fgPercent === null || fgPercent === undefined || !Number.isFinite(Number(fgPercent))) {
       const na = document.createElement('div');
       na.className = 'hist-cmp-na';
@@ -370,7 +355,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
     svg.setAttribute('class', 'cells-donut-svg');
     svg.setAttribute('viewBox', '0 0 140 140');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', `Hücre alanı yüzde ${fmtPct.format(fg)}, arka plan yüzde ${fmtPct.format(bg)}`);
+    svg.setAttribute('aria-label', `${tissue ? 'Çekirdek' : 'Hücre'} alanı yüzde ${fmtPct.format(fg)}, arka plan yüzde ${fmtPct.format(bg)}`);
 
     const cBg = document.createElementNS(svgNs, 'circle');
     cBg.setAttribute('cx', '70');
@@ -400,7 +385,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
     const pctStrong = document.createElement('strong');
     pctStrong.textContent = `%${fmtPct.format(fg)}`;
     const subSpan = document.createElement('span');
-    subSpan.textContent = 'Hücre alanı';
+    subSpan.textContent = tissue ? 'Çekirdek alanı' : 'Hücre alanı';
     center.append(pctStrong, subSpan);
 
     wrap.append(svg, center);
@@ -408,7 +393,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
     const legend = document.createElement('ul');
     legend.className = 'cells-area-legend';
     for (const [cls, lbl, val] of [
-      ['is-cell', 'Hücre alanı', `%${fmtPct.format(fg)}`],
+      ['is-cell', tissue ? 'Çekirdek alanı' : 'Hücre alanı', `%${fmtPct.format(fg)}`],
       ['is-bg', 'Arka plan', `%${fmtPct.format(bg)}`],
     ]) {
       const li = document.createElement('li');
@@ -448,16 +433,10 @@ export function initHistory(api, { getCurrentUser } = {}) {
       dateSpan.textContent = `#${r.id} · ${formatDateTr(r.olusturulma_tarihi)}`;
       head.append(title, dateSpan);
 
-      const donut = buildMiniDonut(r.on_plan_yuzdesi);
+      const donut = buildMiniDonut(r.on_plan_yuzdesi, isTissueRecord(r));
 
       const metrics = [
-        ['Tahmin Edilen Hücre', formatOptionalNum(r.hucre_sayisi, '', fmtInt)],
-        ['Çıkarım Süresi', formatOptionalNum(r.cikarim_suresi_sn, ' sn', fmtDec)],
-        ['Çözünürlük', formatResolution(r)],
-        ['Hücre Kaplama Alanı', r.on_plan_yuzdesi !== null && r.on_plan_yuzdesi !== undefined ? `%${fmtPct.format(Number(r.on_plan_yuzdesi))}` : MISSING_LABEL],
-        ['Ortalama Hücre Alanı', formatOptionalNum(r.ortalama_hucre_alani_px, ' px²', fmtDec)],
-        ['Model', r.model_adi || MISSING_LABEL],
-        ['Cihaz', r.cihaz || MISSING_LABEL],
+        ...analysisMetrics(r),
       ];
 
       const dl = document.createElement('dl');
@@ -496,9 +475,18 @@ export function initHistory(api, { getCurrentUser } = {}) {
     $('history-edit-name').focus();
   }
 
+  function renderTypeHeaders() {
+    const head=$('hist-table-head');if(!head)return;
+    const tissue=currentType()==='tissue';
+    const labels=['Seç','Tarih','Analiz Adı',tissue?'Veri Seti / Örnek':'Araştırmacı Notları','Model','Cihaz',tissue?'Tahmini Çekirdek':currentType()==='all'?'Hücre / Çekirdek':'Hücre',...(tissue?['Çekirdek Kaplama Oranı']:[]),'Çıkarım Süresi','İşlem'];
+    head.replaceChildren(...labels.map(label=>{const th=document.createElement('th');th.textContent=label;return th;}));
+  }
+  function invalidateFilters() {filterGen++;detailSeq++;closeDetail();}
+  $('hist-type')?.addEventListener('change',()=>{invalidateFilters();selectedMap.clear();updateSelectionToolbar();currentRows=[];currentPage=1;if($('hist-model'))$('hist-model').value='';renderTypeHeaders();$('history-rows')?.replaceChildren();refreshAll();});
   // --- Tablo ve Sayfalama ---
   function renderTable(rows, meta) {
     currentRows = rows;
+    renderTypeHeaders();
     lastMeta = meta;
     const tbody = $('history-rows');
     const statusEl = $('history-status');
@@ -557,10 +545,11 @@ export function initHistory(api, { getCurrentUser } = {}) {
       const cells = [
         { text: formatDateTr(r.olusturulma_tarihi) },
         { text: r.analiz_adi || '—', strong: Boolean(r.analiz_adi) },
-        { text: r.arastirmaci_notlari || '—' },
+        { text: currentType()==='tissue'?datasetSample(r):(r.arastirmaci_notlari || '—') },
         { text: r.model_adi, strong: true },
         { text: r.cihaz, italic: true },
         { text: fmtInt.format(r.hucre_sayisi), strong: true },
+        ...(currentType()==='tissue'?[{text:r.on_plan_yuzdesi==null?'Kayıtlı değil':'%'+fmtPct.format(r.on_plan_yuzdesi)}]:[]),
         { text: `${fmtDec.format(r.cikarim_suresi_sn)} sn`, underline: true },
       ];
       for (const c of cells) {
@@ -613,7 +602,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
     const expectedUserId = typeof getCurrentUser === 'function' ? (getCurrentUser()?.id || null) : null;
     if (!expectedUserId) return;
     try {
-      const res = await request(`/history/summary?range=${encodeURIComponent(activeRange)}`);
+      const res = await request(`/history/summary?range=${encodeURIComponent(activeRange)}&type=${currentType()}`);
       if (seq !== summarySeq || isSessionStale(gen, expectedUserId)) return;
       renderSummary(res.data);
     } catch {
@@ -655,7 +644,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
   }
 
   function reset() {
-    sessionGen++;
+    sessionGen++; filterGen++; if($('hist-type'))$('hist-type').value='all';
     summarySeq++;
     tableSeq++;
     detailSeq++;
@@ -705,6 +694,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
   });
 
   $('hist-search')?.addEventListener('input', () => {
+    invalidateFilters();
     if (searchDebounce) window.clearTimeout(searchDebounce);
     searchDebounce = window.setTimeout(() => {
       currentPage = 1;
@@ -714,12 +704,13 @@ export function initHistory(api, { getCurrentUser } = {}) {
 
   for (const id of ['hist-from', 'hist-to', 'hist-model', 'hist-device', 'hist-sort', 'hist-dir']) {
     $(id)?.addEventListener('change', () => {
-      currentPage = 1;
+      invalidateFilters(); currentPage = 1;
       refreshTableOnly();
     });
   }
 
   $('hist-clear-filters')?.addEventListener('click', () => {
+    invalidateFilters();selectedMap.clear();updateSelectionToolbar();if($('hist-type'))$('hist-type').value='all';
     if ($('hist-search')) $('hist-search').value = '';
     if ($('hist-from')) $('hist-from').value = '';
     if ($('hist-to')) $('hist-to').value = '';
@@ -728,7 +719,7 @@ export function initHistory(api, { getCurrentUser } = {}) {
     if ($('hist-sort')) $('hist-sort').value = 'date';
     if ($('hist-dir')) $('hist-dir').value = 'desc';
     currentPage = 1;
-    refreshTableOnly();
+    refreshAll();
   });
 
   $('history-refresh')?.addEventListener('click', () => refreshAll());
@@ -754,17 +745,18 @@ export function initHistory(api, { getCurrentUser } = {}) {
   // Seçilenleri CSV / XLSX indir
   $('hist-export-sel-csv')?.addEventListener('click', () => {
     if (!selectedMap.size) return;
-    const records = Array.from(selectedMap.values()).map(toExportRecord);
-    triggerBlobDownload(buildMultiCsvBlob(records), 'hucrelab-secilen-analizler.csv');
+    const records = Array.from(selectedMap.values());
+    triggerBlobDownload(recordExportBlob(records,currentType(),'csv'), 'hucrelab-secilen-analizler.csv');
   });
   $('hist-export-sel-xlsx')?.addEventListener('click', () => {
     if (!selectedMap.size) return;
-    const records = Array.from(selectedMap.values()).map(toExportRecord);
-    triggerBlobDownload(buildMultiXlsxBlob(records), 'hucrelab-secilen-analizler.xlsx');
+    const records = Array.from(selectedMap.values());
+    triggerBlobDownload(recordExportBlob(records,currentType(),'xlsx'), 'hucrelab-secilen-analizler.xlsx');
   });
 
   // Filtrelenmiş TÜM kayıtları (1000+ kayıt dahil, tüm sayfaları birleştirerek) CSV / XLSX indir
   async function exportAllFiltered(format) {
+    const exportGen=filterGen,exportType=currentType(),query=new URLSearchParams(buildFilterQuery({exportAll:true}));
     const statusEl = $('history-status');
     const gen = sessionGen;
     const expectedUserId = typeof getCurrentUser === 'function' ? (getCurrentUser()?.id || null) : null;
@@ -774,24 +766,26 @@ export function initHistory(api, { getCurrentUser } = {}) {
       let page = 1;
       let totalPages = 1;
       do {
-        const qs = buildFilterQuery({ exportAll: true, pageOverride: page });
+        query.set('page',String(page));const qs=query.toString();
         const res = await request(`/history?${qs}`);
         if (isSessionStale(gen, expectedUserId)) return;
         const batch = Array.isArray(res.data) ? res.data : [];
+        if(exportGen!==filterGen)return;
         allRows.push(...batch);
         totalPages = Number(res.meta?.totalPages || 1);
         page++;
-      } while (page <= totalPages && page <= 50);
+      } while (page <= totalPages);
 
       if (!allRows.length) {
         if (statusEl) statusEl.textContent = 'Dışa aktarılacak filtrelenmiş kayıt bulunamadı.';
         return;
       }
-      const records = allRows.map(toExportRecord);
+      if(exportGen!==filterGen)return;
+      const records = allRows;
       if (format === 'xlsx') {
-        triggerBlobDownload(buildMultiXlsxBlob(records), 'hucrelab-analiz-gecmisi.xlsx');
+        triggerBlobDownload(recordExportBlob(records,exportType,'xlsx'), 'hucrelab-analiz-gecmisi.xlsx');
       } else {
-        triggerBlobDownload(buildMultiCsvBlob(records), 'hucrelab-analiz-gecmisi.csv');
+        triggerBlobDownload(recordExportBlob(records,exportType,'csv'), 'hucrelab-analiz-gecmisi.csv');
       }
     } catch (err) {
       if (isSessionStale(gen, expectedUserId)) return;

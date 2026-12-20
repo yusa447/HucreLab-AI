@@ -6,7 +6,7 @@ $binDir = Join-Path $localDir 'pgsql/bin'
 $dataDir = Join-Path $localDir 'pgdata'
 $logFile = Join-Path $localDir 'postgres.log'
 $envFile = Join-Path $projectDir 'backend/.env'
-if (!(Test-Path (Join-Path $binDir 'pg_ctl.exe'))) { throw 'Önce KURULUM.md içindeki PostgreSQL paketini indirme ve açma adımlarını çalıştırın.' }
+if (!(Test-Path (Join-Path $binDir 'pg_ctl.exe'))) { throw 'Önce README.md ve KURULUM.bat adımlarını takip ederek PostgreSQL kurulumunu tamamlayın.' }
 function Invoke-Pg([string]$Name, [string[]]$Arguments) {
   & (Join-Path $binDir $Name) @Arguments
   if ($LASTEXITCODE -ne 0) { throw "$Name başarısız: $LASTEXITCODE" }

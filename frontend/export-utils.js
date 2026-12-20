@@ -305,6 +305,131 @@ export function buildMultiXlsxBlob(records) {
   ]);
 }
 
+export function buildTableCsvBlob(headers, rows) {
+  const safeHeaders = Array.isArray(headers) ? headers : [];
+  const safeRows = Array.isArray(rows) ? rows : [];
+  const lines = [safeHeaders.map(h => escapeCsvCell(h, false)).join(';')];
+  for (const row of safeRows) {
+    lines.push(
+      row
+        .map(cell => {
+          if (cell && typeof cell === 'object' && 'type' in cell) {
+            return escapeCsvCell(cell.value, cell.type === 'num');
+          }
+          return escapeCsvCell(cell, typeof cell === 'number' && Number.isFinite(cell));
+        })
+        .join(';')
+    );
+  }
+  const content = '\uFEFF' + lines.join('\r\n') + '\r\n';
+  return new Blob([content], { type: 'text/csv;charset=utf-8' });
+}
+
+export function buildTableXlsxBlob(sheetName, headers, rows, colWidths = []) {
+  const safeName = String(sheetName || 'Sonuclar').replace(/[\[\]:*?/\\]/g, '_').slice(0, 31) || 'Sonuclar';
+  const safeHeaders = Array.isArray(headers) ? headers : [];
+  const safeRows = Array.isArray(rows) ? rows : [];
+
+  const headerCells = safeHeaders
+    .map((h, i) => `<c r="${colLetter(i)}1" t="inlineStr" s="1"><is><t>${xmlEscape(h)}</t></is></c>`)
+    .join('');
+
+  const dataRowsXml = safeRows
+    .map((row, rowIdx) => {
+      const rNum = rowIdx + 2;
+      const cells = row
+        .map((cell, i) => {
+          const ref = `${colLetter(i)}${rNum}`;
+          const isTyped = cell && typeof cell === 'object' && 'type' in cell;
+          const val = isTyped ? cell.value : cell;
+          const isNum = isTyped ? cell.type === 'num' : (typeof val === 'number' && Number.isFinite(val));
+          if (isNum && val !== null && val !== undefined && Number.isFinite(Number(val))) {
+            return `<c r="${ref}" t="n"><v>${Number(val)}</v></c>`;
+          }
+          const safeStr = neutralizeFormula(val ?? '');
+          return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${xmlEscape(safeStr)}</t></is></c>`;
+        })
+        .join('');
+      return `<row r="${rNum}">${cells}</row>`;
+    })
+    .join('');
+
+  const colsXml = safeHeaders
+    .map((_, i) => {
+      const width = Number(colWidths[i]) || 20;
+      return `<col min="${i + 1}" max="${i + 1}" width="${width}" customWidth="1"/>`;
+    })
+    .join('');
+
+  const sheet1 =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    `<cols>${colsXml}</cols>` +
+    '<sheetData>' +
+    `<row r="1">${headerCells}</row>` +
+    dataRowsXml +
+    '</sheetData>' +
+    '</worksheet>';
+
+  const contentTypes =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+    '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+    '<Default Extension="xml" ContentType="application/xml"/>' +
+    '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+    '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+    '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    '</Types>';
+
+  const rootRels =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+    '</Relationships>';
+
+  const workbook =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    `<sheets><sheet name="${xmlEscape(safeName)}" sheetId="1" r:id="rId1"/></sheets>` +
+    '</workbook>';
+
+  const workbookRels =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+    '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+    '</Relationships>';
+
+  const styles =
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    '<fonts count="2">' +
+    '<font><sz val="11"/><name val="Calibri"/></font>' +
+    '<font><b/><sz val="11"/><color rgb="FF0F2145"/><name val="Calibri"/></font>' +
+    '</fonts>' +
+    '<fills count="3">' +
+    '<fill><patternFill patternType="none"/></fill>' +
+    '<fill><patternFill patternType="gray125"/></fill>' +
+    '<fill><patternFill patternType="solid"><fgColor rgb="FFEFF6FF"/><bgColor indexed="64"/></patternFill></fill>' +
+    '</fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    '<cellXfs count="2">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+    '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>' +
+    '</cellXfs>' +
+    '</styleSheet>';
+
+  return buildZip([
+    { name: '[Content_Types].xml', content: contentTypes },
+    { name: '_rels/.rels', content: rootRels },
+    { name: 'xl/workbook.xml', content: workbook },
+    { name: 'xl/_rels/workbook.xml.rels', content: workbookRels },
+    { name: 'xl/styles.xml', content: styles },
+    { name: 'xl/worksheets/sheet1.xml', content: sheet1 },
+  ]);
+}
+
 export function triggerBlobDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

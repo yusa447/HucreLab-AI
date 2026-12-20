@@ -4,9 +4,10 @@ import express from 'express';
 import { pool } from './db.js';
 import { createCellRoutes } from './cell-analysis.js';
 import { assistantRoutes } from './assistant.js';
-import { attachSession, createAuthRoutes } from './auth.js';
+import { attachSession, createAuthRoutes, requireAuth } from './auth.js';
 import { createAdminRoutes, createLabRoutes } from './admin.js';
 import { createDatasetRoutes } from './datasets.js';
+import { createHePreviewRoutes } from './he-preview.js';
 
 const SAFE_STATIC_MIME = new Map([
   ['.html', 'text/html; charset=utf-8'],
@@ -101,7 +102,7 @@ function createStaticFrontendMiddleware(frontendDir) {
   };
 }
 
-export function createApp({ serveFrontendDir = null } = {}) {
+export function createApp({ serveFrontendDir = null, sessionDb = pool } = {}) {
   const instance = express();
   const origin = process.env.FRONTEND_ORIGIN;
   if (!origin || new URL(origin).origin !== origin) {
@@ -177,7 +178,7 @@ export function createApp({ serveFrontendDir = null } = {}) {
   });
 
   instance.use(express.json({ limit: '16kb' }));
-  instance.use(attachSession(pool));
+  instance.use(attachSession(sessionDb));
 
   instance.get('/api/health', async (_req, res) => {
     await pool.query('SELECT 1');
@@ -194,6 +195,9 @@ export function createApp({ serveFrontendDir = null } = {}) {
   instance.use('/api/labs', createLabRoutes());
   instance.use('/api/cells', createCellRoutes());
   instance.use('/api/datasets', createDatasetRoutes());
+  if (!isPublicMode) {
+    instance.use('/api/he-preview', createHePreviewRoutes({ requireAuthMiddleware: requireAuth, db: pool }));
+  }
   instance.use('/api/assistant', assistantRoutes);
 
   if (serveFrontendDir) {

@@ -123,6 +123,7 @@ try {
     '../../database/migrations/004_dataset_source.sql',
     '../../database/migrations/005_user_avatar.sql',
     '../../database/migrations/006_unique_provider_per_user.sql',
+    '../../database/migrations/007_he_summary.sql',
     '../../database/seed_demo_labs.sql',
   ];
   for (const rel of sqlFiles) {

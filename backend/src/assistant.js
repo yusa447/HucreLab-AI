@@ -6,6 +6,7 @@ import {
 } from './assistant-faq.js';
 import { askGemini, hasGeminiKey } from './gemini-service.js';
 import { requireAuth } from './auth.js';
+import { PAGE_GUIDES } from '../../frontend/assistant-guide.js';
 
 const MAX_QUESTION_LENGTH = 300;
 const MAX_HISTORY_MESSAGES = 10;
@@ -13,9 +14,7 @@ const CONVERSATION_TTL_MS = 30 * 60_000;
 const MAX_CONVERSATIONS = 500;
 const CONVERSATION_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 
-const ALLOWED_ROUTES = new Set([
-  'home', 'cells', 'history', 'datasets', 'account', 'admin-login', 'admin', 'login', 'register',
-]);
+const ALLOWED_ROUTES = new Set(Object.keys(PAGE_GUIDES));
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * 60_000;
@@ -242,6 +241,9 @@ export function createAssistantRoutes({
 
     const rawRoute = typeof req.body?.route === 'string' ? req.body.route.trim() : 'home';
     const routeKey = ALLOWED_ROUTES.has(rawRoute) ? rawRoute : 'home';
+    if (routeKey === 'admin' && req.user.sistem_yetkisi !== 'yonetici') {
+      return res.status(403).json({ error: 'Admin sayfa bağlamı yalnızca yönetici hesaplarına açıktır.' });
+    }
     const suggestions = getSuggestionsForRoute(routeKey);
 
     // 1. Zorunlu gizlilik ve tıbbi içerik koruması: hassas/sağlık verisi asla Gemini'ye gönderilmez ve hafızaya alınmaz.

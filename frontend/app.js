@@ -3,6 +3,7 @@ import { initHomeCarousel, initHomeDashboard } from './home.js';
 import { initWelcomeScreen, routeKeyToWelcomePanel } from './welcome.js';
 import { initNabiz } from './nabiz.js';
 import { initCells } from './cells.js';
+import { initHePreview } from './he-preview.js';
 import { initHistory } from './history.js';
 import { initDatasets } from './datasets.js';
 import { initAuthAndAdmin } from './auth-admin.js';
@@ -25,6 +26,7 @@ let authAdmin = null;
 const homeCarousel = initHomeCarousel();
 const homeDashboard = initHomeDashboard(API, { getCurrentUser: () => authAdmin?.getUser() || null });
 const cells = initCells(API, { getCurrentUser: () => authAdmin?.getUser() || null });
+const hePreview = initHePreview(API, { getCurrentUser: () => authAdmin?.getUser() || null });
 const historyArchive = initHistory(API, { getCurrentUser: () => authAdmin?.getUser() || null });
 const datasets = initDatasets(API, {
   getCurrentUser: () => authAdmin?.getUser() || null,
@@ -36,6 +38,14 @@ const datasets = initDatasets(API, {
 const galleryLabs = initGalleryAndLabs(API, {
   getCurrentUser: () => authAdmin?.getUser() || null,
   isAdmin: () => authAdmin?.isAdmin() || false,
+});
+
+document.addEventListener('he-open-sample', event => { nav?.navigate('#/he-doku-analizi'); if (event.detail.dataset_id === 'cmu') hePreview.openCmu(); else hePreview.openSample(event.detail); });
+
+document.addEventListener('he-open-gallery', event => {
+  nav?.navigate('#/he-doku-analizi');
+  if (event.detail.datasetId === 'cmu') hePreview.openCmu();
+  else hePreview.openPicker(event.detail.datasetId);
 });
 
 authAdmin = initAuthAndAdmin(API, {
@@ -52,6 +62,7 @@ authAdmin = initAuthAndAdmin(API, {
   onLogout() {
     homeDashboard.reset();
     cells.resetAll({ force: true });
+    hePreview.reset();
     historyArchive.reset();
     datasets.reset();
     galleryLabs.reset();
@@ -112,6 +123,7 @@ nav = initNavigation({
       const target = scrollTarget || pendingScrollTarget;
       pendingScrollTarget = null;
       cells.onRoute(route.key);
+      hePreview.onRoute(route.key);
       historyArchive.onRoute(route.key);
       datasets.onRoute(route.key, { scrollTarget: target });
       galleryLabs.onRoute(route.key, { scrollTarget: target });
@@ -135,6 +147,7 @@ welcome = initWelcomeScreen({
 });
 
 nabiz = initNabiz({
+  getCurrentUser: () => authAdmin?.getUser() || null,
   initialRoute: activeRouteKey,
   initialMode: welcome.isOpen() ? 'welcome' : 'corner',
 });
@@ -155,6 +168,7 @@ authAdmin.refreshSession().then(user => {
       const target = pendingScrollTarget;
       pendingScrollTarget = null;
       cells.onRoute(current.key);
+      hePreview.onRoute(current.key);
       historyArchive.onRoute(current.key);
       datasets.onRoute(current.key, { scrollTarget: target });
       galleryLabs.onRoute(current.key, { scrollTarget: target });

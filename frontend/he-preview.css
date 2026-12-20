@@ -1,0 +1,509 @@
+/* H&E Doku Analizi yerel araştırma önizlemesi ve Veri Setleri H&E kaydı stilleri */
+
+.he-research-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  margin-bottom: 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  background: rgba(245, 158, 11, 0.1);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.he-research-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  color: inherit;
+  white-space: nowrap;
+}
+
+.he-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.he-viewer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.he-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.24));
+  background: rgba(15, 23, 42, 0.04);
+}
+
+.he-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.he-opacity-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.he-opacity-wrap input[type="range"] {
+  width: 110px;
+  margin: 0;
+}
+
+.he-viewport {
+  position: relative;
+  width: 100%;
+  height: 360px;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.28));
+  background: #0b1220;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.he-viewport.is-dragging {
+  cursor: grabbing;
+}
+
+/* Görüntü ve SVG konturlar aynı .he-stage-surface dönüşümünü paylaşır */
+.he-stage-surface {
+  position: relative;
+  height: 100%;
+  max-width: 100%;
+  aspect-ratio: 2220 / 2967;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.he-stage-surface.is-patch { width: min(100%, var(--he-patch-size, 320px)); height: auto; max-width: 100%; aspect-ratio: 1; }
+.he-results-wide { display: grid; gap: 16px; margin-top: 20px; }
+#he-export-card { margin-top: 20px; }
+.he-picker-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+.he-picker-filters label { flex: 1 1 160px; min-width: 0; color: #cbd5e1; }
+.he-picker-filters select { width: 100%; }
+.he-picker-pages { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+#view-he-preview .he-pannuke-card { background: #142238; color: #f1f5f9; border: 1px solid #40516b; box-shadow: none; }
+#view-he-preview .he-pannuke-card .he-pannuke-meta { color: #cbd5e1; }
+#view-he-preview .he-pannuke-card.is-selected { border-color: #60a5fa; box-shadow: 0 0 0 2px #2563eb; }
+#view-he-preview .he-pannuke-card[aria-pressed="false"] { background: #142238; }
+#ds-he-overview-grid .ds-overview-media img { object-fit: contain; }
+@media (max-width: 600px) {
+  .he-viewport { height: 290px; }
+  .he-lab-grid { grid-template-columns: minmax(0, 1fr); }
+  .he-meta-list { grid-template-columns: 1fr; }
+  .he-dist-total-pill { flex-wrap: wrap; }
+  .he-pannuke-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.he-base-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.he-contour-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.he-contour-svg[hidden] {
+  display: none !important;
+}
+
+.he-viewport-hint {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+.he-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.he-dist-total-box {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.28));
+  background: rgba(37, 99, 235, 0.08);
+  margin-bottom: 14px;
+}
+
+.he-dist-total-box span {
+  font-size: 13px;
+}
+
+.he-dist-total-box strong {
+  font-size: 26px;
+  line-height: 1.1;
+}
+
+.he-legend-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.he-legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.35));
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  margin: 0;
+  min-height: 32px;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.he-legend-chip.is-off {
+  opacity: 0.42;
+  text-decoration: line-through;
+}
+
+.he-legend-swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex: 0 0 11px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+
+.he-legend-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.he-dist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.he-dist-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.he-dist-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+}
+
+.he-dist-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.he-dist-val {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.he-dist-bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.he-dist-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.he-meta-list {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 14px;
+  font-size: 13.5px;
+}
+
+.he-meta-list dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.he-meta-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Veri Setleri bölümündeki H&E Histopatoloji kaydı */
+.ds-he-section {
+  margin-top: 20px;
+}
+
+.ds-he-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 14px;
+}
+
+.ds-he-card {
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.28));
+  background: rgba(15, 23, 42, 0.03);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ds-he-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ds-he-card-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.ds-he-role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.ds-he-role-badge.is-demo {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.ds-he-role-badge.is-candidate {
+  background: rgba(37, 99, 235, 0.16);
+  border: 1px solid rgba(37, 99, 235, 0.45);
+}
+
+.ds-he-dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 6px 12px;
+  font-size: 13.5px;
+}
+
+.ds-he-dl dt {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.ds-he-dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ds-he-warning {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(245, 158, 11, 0.42);
+  background: rgba(245, 158, 11, 0.08);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* PanNuke Veri Setinden Seç paneli ve Pilot Geneli kutusu */
+.he-dataset-picker {
+  margin-bottom: 18px;
+}
+
+.he-pannuke-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(138px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.he-pannuke-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.3));
+  background: rgba(15, 23, 42, 0.03);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  margin: 0;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.he-pannuke-card:hover {
+  border-color: #2563eb;
+  transform: translateY(-1px);
+}
+
+.he-pannuke-card.is-selected {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25);
+}
+
+.he-pannuke-thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #0b1220;
+}
+
+.he-pannuke-id {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.he-pannuke-meta {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.he-pilot-box {
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(37, 99, 235, 0.35);
+  background: rgba(37, 99, 235, 0.06);
+}
+
+/* Hücre Analizi düzenine uyumlu 2 sütunlu H&E çalışma alanı + alt 5 sınıf dağılım bölümü */
+.he-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(310px, 0.95fr) minmax(0, 1.55fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.he-left-col,
+.he-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.he-viewer-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.he-dist-section {
+  margin-top: 20px;
+}
+
+.he-dist-total-pill {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.28));
+  background: rgba(37, 99, 235, 0.08);
+  font-size: 13px;
+}
+
+.he-dist-total-pill strong {
+  font-size: 20px;
+}
+
+.he-dist-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 10px;
+}
+
+@media (max-width: 980px) {
+  .he-lab-grid,
+  .he-dist-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 980px) {
+  .he-workspace {
+    grid-template-columns: 1fr;
+  }
+  .ds-he-grid {
+    grid-template-columns: 1fr;
+  }
+  .ds-he-dl {
+    grid-template-columns: 1fr;
+  }
+}
+
+#view-he-preview .panel { max-width: none; min-width: 0; }
+#view-he-preview .he-pannuke-card { min-width: 0; }
+#view-he-preview .he-pannuke-id { overflow-wrap: anywhere; }
+#view-he-preview .cell-table-wrap { overflow-x: auto; }
+@media (max-width: 600px) {
+  #view-he-preview .he-pannuke-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #view-he-preview .he-toolbar-group { min-width: 0; }
+  #view-he-preview .he-viewport { height: 290px; --he-patch-size: 270px; }
+}

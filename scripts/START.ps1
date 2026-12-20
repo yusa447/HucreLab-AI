@@ -135,7 +135,7 @@ Save-Pids
 $backendDir = Join-Path $root 'backend'
 $backendScript = Join-Path $backendDir 'src\server.js'
 $backendEnv = Join-Path $backendDir '.env'
-if (!(Test-Path $backendEnv)) { throw "backend/.env bulunamadi. KURULUM.md adimlarini izleyin." }
+if (!(Test-Path $backendEnv)) { throw "backend/.env bulunamadi. Once KURULUM.bat dosyasini calistirin." }
 $healthUrl = "http://127.0.0.1:$backendPort/api/health"
 $existingApiPid = Get-ListenPid $backendPort
 $health = Test-HttpJson $healthUrl

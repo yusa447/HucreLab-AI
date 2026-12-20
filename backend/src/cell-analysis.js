@@ -1,3 +1,4 @@
+import {analysisType,analysisTypeSql} from './analysis-type.js';
 import express from 'express';
 import { pool } from './db.js';
 import { requireAuth } from './auth.js';
@@ -261,6 +262,8 @@ export function createCellRoutes({ db = pool, fetcher = fetch, maxInFlight = 2 }
 
   // Oturum sahibinin tüm geçmiş istatistikleri ve gün bazlı gerçek analiz sayıları.
   router.get('/history/summary', requireAuth, async (req, res) => {
+    const type=analysisType(req.query?.type); if(!type)return res.status(400).json({error:'Geçersiz analiz türü.'});
+    const typeClause='AND '+analysisTypeSql(type);
     const rawRange = String(req.query?.range || '30d').toLowerCase();
     const range = rawRange === '7d' || rawRange === 'all' ? rawRange : '30d';
 
@@ -279,13 +282,13 @@ export function createCellRoutes({ db = pool, fetcher = fetch, maxInFlight = 2 }
                   round(avg(cikarim_suresi_sn)::numeric, 3)::float8 AS ortalama_sure_sn,
                   round(min(cikarim_suresi_sn)::numeric, 3)::float8 AS en_kisa_sure_sn
            FROM hucre_analizleri
-           WHERE kullanici_id = $1`,
+           WHERE kullanici_id = $1 ${typeClause}`,
           [req.user.id]
         ),
         db.query(
           `SELECT DISTINCT model_adi
            FROM hucre_analizleri
-           WHERE kullanici_id = $1 AND model_adi IS NOT NULL AND btrim(model_adi) <> ''
+           WHERE kullanici_id = $1 ${typeClause} AND model_adi IS NOT NULL AND btrim(model_adi) <> ''
            ORDER BY model_adi ASC`,
           [req.user.id]
         ),
@@ -293,7 +296,7 @@ export function createCellRoutes({ db = pool, fetcher = fetch, maxInFlight = 2 }
           `SELECT to_char((olusturulma_tarihi AT TIME ZONE 'Europe/Istanbul')::date, 'YYYY-MM-DD') AS gun,
                   count(*)::integer AS adet
            FROM hucre_analizleri
-           WHERE kullanici_id = $1 ${rangeClause}
+           WHERE kullanici_id = $1 ${typeClause} ${rangeClause}
            GROUP BY 1
            ORDER BY 1 ASC`,
           [req.user.id]
@@ -326,7 +329,8 @@ export function createCellRoutes({ db = pool, fetcher = fetch, maxInFlight = 2 }
   // Yalnızca oturum sahibinin analiz kayıtları — güvenli sunucu taraflı arama, filtreleme, sıralama ve sayfalama.
   router.get('/history', requireAuth, async (req, res) => {
     try {
-      const where = ['kullanici_id = $1'];
+      const type=analysisType(req.query?.type); if(!type)return res.status(400).json({error:'Geçersiz analiz türü.'});
+      const where = ['kullanici_id = $1', analysisTypeSql(type)];
       const params = [req.user.id];
 
       const qNorm = normalizeTrSearch(req.query?.q);
@@ -366,7 +370,7 @@ export function createCellRoutes({ db = pool, fetcher = fetch, maxInFlight = 2 }
 
       const deviceFilter = typeof req.query?.device === 'string' ? req.query.device.trim().toLowerCase() : '';
       if (deviceFilter === 'gpu') {
-        where.push(`lower(cihaz) LIKE 'cuda%'`);
+        where.push(`(lower(cihaz) LIKE 'cuda%' OR (lower(model_adi) LIKE 'cellvit%' AND lower(cihaz) LIKE '%gpu%'))`);
       } else if (deviceFilter === 'cpu') {
         where.push(`lower(cihaz) = 'cpu'`);
       }
@@ -397,7 +401,7 @@ export function createCellRoutes({ db = pool, fetcher = fetch, maxInFlight = 2 }
       const { rows } = await db.query(
         `SELECT id, kullanici_id, olusturulma_tarihi, model_adi, cihaz, hucre_sayisi,
                 genislik, yukseklik, cikarim_suresi_sn, on_plan_yuzdesi,
-                ortalama_hucre_alani_px, analiz_adi, arastirmaci_notlari, veri_seti_kodu, ornek_kimligi
+                ortalama_hucre_alani_px, analiz_adi, arastirmaci_notlari, veri_seti_kodu, ornek_kimligi, he_ozeti
          FROM hucre_analizleri
          WHERE ${whereSql}
          ORDER BY ${orderExpr}
@@ -431,7 +435,7 @@ export function createCellRoutes({ db = pool, fetcher = fetch, maxInFlight = 2 }
       const { rows } = await db.query(
         `SELECT id, kullanici_id, olusturulma_tarihi, model_adi, cihaz, hucre_sayisi,
                 genislik, yukseklik, cikarim_suresi_sn, on_plan_yuzdesi,
-                ortalama_hucre_alani_px, analiz_adi, arastirmaci_notlari, veri_seti_kodu, ornek_kimligi
+                ortalama_hucre_alani_px, analiz_adi, arastirmaci_notlari, veri_seti_kodu, ornek_kimligi, he_ozeti
          FROM hucre_analizleri
          WHERE id = $1`,
         [id]
@@ -481,7 +485,7 @@ export function createCellRoutes({ db = pool, fetcher = fetch, maxInFlight = 2 }
        WHERE id = $3 AND kullanici_id = $4
        RETURNING id, kullanici_id, olusturulma_tarihi, model_adi, cihaz, hucre_sayisi,
                  genislik, yukseklik, cikarim_suresi_sn, on_plan_yuzdesi,
-                 ortalama_hucre_alani_px, analiz_adi, arastirmaci_notlari`,
+                 ortalama_hucre_alani_px, analiz_adi, arastirmaci_notlari, he_ozeti`,
       [nextName, nextNotes, id, req.user.id]
     );
     res.json({ data: rows[0] });

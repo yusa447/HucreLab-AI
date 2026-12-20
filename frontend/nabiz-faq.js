@@ -1,3 +1,4 @@
+import { PAGE_GUIDES as ROUTE_PAGE_EXPLANATIONS, answerAnalysisTerm } from './assistant-guide.js';
 // Hasta Sesi · Nabız istemci tarafı yerel FAQ yedeği, doğal küçük sohbet yedeği ve gizlilik/tıbbi içerik koruması.
 // Not: Metin tabanlı filtreler tek başına kusursuz PII tespiti garanti edemez; bu nedenle backend filtresi
 // her zaman zorunlu uygulanır ve istemci tarafında da aynı ön koruma çalıştırılır.
@@ -14,6 +15,7 @@ const ROUTE_SUGGESTIONS = {
     'Bu sayfada ne yapabilirim?',
     'Hücre analizi nasıl yapılır?',
   ],
+  'he-preview': ['H&E doku analizi nasıl yapılır?', 'Sınıf payı ne demek?', 'Dice ve IoU nedir?'],
   cells: [
     'Hücre analizi nasıl yapılır?',
     'Hangi görüntü formatları yüklenebilir?',
@@ -56,17 +58,6 @@ const ROUTE_SUGGESTIONS = {
   ],
 };
 
-const ROUTE_PAGE_EXPLANATIONS = {
-  home: 'Şu an Ana Sayfa’dasın! Buradan HücreLab AI’nın özet kartlarını ve açılır platform rehberini (2×2 iş akışı, etkileşimli harita, hızlı rehber) inceleyebilir, sol menüden Hücre Analizi, Analiz Geçmişi, Veri Setleri veya Hesabım ekranlarına geçebilirsin.',
-  cells: 'Şu an Hücre Analizi ekranındasın! Hazır örnek mikroskop görüntüsünü seçebilir veya anonim 2D PNG, JPEG, WEBP ya da tek kare TIFF (maks 5 MB) yükleyip "Analiz Et" ile CellposeDINO hücre maskelerini ve sayımını görebilirsin.',
-  history: 'Şu an Analiz Geçmişi ekranındasın! PostgreSQL’de (hucrelab_ai) tutulan kendi hesabına ait sayısal analiz kayıtlarını filtreleyip karşılaştırabilir ve CSV/XLSX olarak indirebilirsin; ham görüntüler ve dosya adları kaydedilmez.',
-  datasets: 'Şu an Veri Setleri ve Model Performansı ekranındasın! CC0 lisanslı BBBC009v1 ve BBBC039v1 veri setlerini, kayan mikroskop görsellerini, orijinal görüntü analizini ve doğrulanmış Model Performans Özetini görebilirsin.',
-  account: 'Şu an Hesabım ekranındasın! Kullanıcı adı, ad-soyad, kullanıcı türü ve profil görseli bilgilerini güncelleyebilir veya güvenli çıkış yapabilirsin.',
-  login: 'Şu an Giriş Yap ekranındasın! Kayıtlı kullanıcı adın veya e-posta adresin ve şifrenle giriş yapabilir, istersen kayıt kartına veya ana Aurora ekranına dönebilirsin.',
-  register: 'Şu an Yeni Hesap Oluştur ekranındasın! Kullanıcı adı, e-posta, şifre ve kullanıcı türünle yeni hesap açarak kendi analiz geçmişini saklayabilirsin.',
-  'admin-login': 'Şu an Admin Girişi ekranındasın! Bu bölüm yalnızca yönetici sistem yetkisine sahip admin hesapları içindir.',
-  admin: 'Şu an Admin Paneli’ndesin! Kayıtlı kullanıcıları, tüm analiz kayıtlarını, model istatistiklerini ve servis durumlarını buradan izleyebilirsin.',
-};
 
 function normalizeText(text) {
   return String(text || '')
@@ -218,6 +209,7 @@ const SMALL_TALK_ENTRIES = [
 ];
 
 const FAQ_ENTRIES = [
+  { id: 'he-analysis', phrases: ['h e doku analizi nasil yapilir', 'doku analizi nasil yapilir', 'pannuke', 'monuseg', 'cellvit'], keywords: ['pannuke', 'monuseg', 'cellvit'], reply: ROUTE_PAGE_EXPLANATIONS['he-preview'] },
   {
     id: 'current-page',
     phrases: [
@@ -237,7 +229,7 @@ const FAQ_ENTRIES = [
     ],
     keywords: ['proje', 'amaci', 'hucrelab'],
     reply:
-      'HücreLab AI, mikroskop görüntülerindeki hücreleri CellposeDINO (V1.0 Baseline) yapay zekâ modeliyle ayrı ayrı işaretleyip sayan, kullanıcı bazlı analiz geçmişini ve model performansını incelemeyi sağlayan bir eğitim ve araştırma platformudur. Tıbbi teşhis koymaz.',
+      'HücreLab AI, CellposeDINO ile hücre analizi ve CellViT ile H&E doku çekirdek analizi sunan bir eğitim ve araştırma platformudur. Veri seti örneklerini inceleyebilir ve tamamlanan sonuçları indirebilirsin; sınıf dağılımı klinik tanı değildir.',
   },
   {
     id: 'identity',
@@ -247,7 +239,7 @@ const FAQ_ENTRIES = [
     ],
     keywords: ['kimsin', 'asistan'],
     reply:
-      'Ben Nabız, HücreLab AI’nın neşeli 3D dijital asistanıyım! Mikroskop görüntüsü analizi, CellposeDINO modeli ve sitedeki ekranlar hakkında sorularını yanıtlar, yolunu bulmana yardım ederim.',
+      'Ben Nabız, HücreLab AI’nın Hücre ve Doku Analizi Asistanıyım! CellposeDINO, CellViT, sonuç terimleri ve erişebildiğin sayfalar hakkında yardımcı olurum.',
   },
   {
     id: 'baseline-vs-v2',
@@ -288,8 +280,7 @@ const FAQ_ENTRIES = [
     id: 'datasets',
     phrases: ['veri setleri', 'hucre galerisi', 'laboratuvar kayitlari', 'galeride neler var'],
     keywords: ['veri', 'seti', 'galeri', 'laboratuvar', 'ornek', 'harita'],
-    reply:
-      'Bağımsız Hücre Galerisi sayfası kaldırılmıştır; 205 gerçek mikroskop görüntüsü (BBBC009v1 ve BBBC039v1), kayan mikroskop görselleri ve Model Performans Özeti Veri Setleri (#/veri-setleri) ekranındadır. 2×2 iş akışı, etkileşimli harita ve hızlı rehber Ana Sayfa’da; kurmaca laboratuvar kayıtlarının yönetimi ise Admin Paneli’ndedir.',
+    dynamicReply: () => ROUTE_PAGE_EXPLANATIONS.datasets,
   },
   {
     id: 'admin',
@@ -390,6 +381,9 @@ export function answerClientFaq(question, routeKey = 'home') {
   const norm = normalizeText(question);
   const tokens = tokenize(norm);
   const padded = ` ${norm} `;
+  const term = answerAnalysisTerm(question);
+  if (term) return { reply: term, source: 'faq', suggestions };
+
   let best = null;
   let bestScore = 0;
 

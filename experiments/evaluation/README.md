@@ -1,1 +1,0 @@
-Bağımsız test veri seti ve V2 deneyleri için ayrılmıştır. Henüz bağımsız ölçüm yapılmadı. Metrikler: instance AP, Dice, sayım hatası, inference süresi, VRAM. Veri kaynağı, lisans ve split kaydedilmelidir.

@@ -52,8 +52,10 @@ function resolvePythonExe() {
   }
   const candidates = [
     path.resolve(PROJECT_ROOT, 'ai_service', '.venv-cuda', 'Scripts', 'python.exe'),
+    path.resolve(PROJECT_ROOT, 'ai_service', '.venv-cpu', 'Scripts', 'python.exe'),
     path.resolve(PROJECT_ROOT, 'ai_service', '.venv', 'Scripts', 'python.exe'),
     path.resolve(PROJECT_ROOT, 'ai_service', '.venv-cuda', 'bin', 'python'),
+    path.resolve(PROJECT_ROOT, 'ai_service', '.venv-cpu', 'bin', 'python'),
     path.resolve(PROJECT_ROOT, 'ai_service', '.venv', 'bin', 'python'),
   ];
   for (const c of candidates) {

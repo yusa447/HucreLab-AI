@@ -2,6 +2,7 @@ export const DEFAULT_PATH = '/ana-sayfa';
 
 export const ROUTES = {
   '/hucre-analizi': { key: 'cells', path: '/hucre-analizi', hash: '#/hucre-analizi', viewId: 'view-cells', title: 'Hücre Analizi | HücreLab AI', navId: 'nav-cells', protected: true },
+  '/he-doku-analizi': { key: 'he-preview', path: '/he-doku-analizi', hash: '#/he-doku-analizi', viewId: 'view-he-preview', title: 'H&E Doku Analizi (Önizleme) | HücreLab AI', navId: 'nav-he-preview', protected: true },
   '/analiz-gecmisi': { key: 'history', path: '/analiz-gecmisi', hash: '#/analiz-gecmisi', viewId: 'view-history', title: 'Analiz Geçmişi | HücreLab AI', navId: 'nav-history', protected: true },
   '/veri-setleri': { key: 'datasets', path: '/veri-setleri', hash: '#/veri-setleri', viewId: 'view-datasets', title: 'Veri Setleri ve Performans | HücreLab AI', navId: 'nav-datasets', protected: true },
   '/hesabim': { key: 'account', path: '/hesabim', hash: '#/hesabim', viewId: 'view-account', title: 'Hesabım | HücreLab AI', navId: 'nav-account', protected: true },

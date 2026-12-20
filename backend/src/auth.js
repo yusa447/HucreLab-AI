@@ -417,6 +417,12 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
   });
 
   router.patch('/profile', requireAuth, async (req, res) => {
+    let username = req.user.kullanici_adi;
+    if (Object.hasOwn(req.body || {}, 'kullanici_adi')) {
+      if (typeof req.body.kullanici_adi !== 'string' || !USERNAME_RE.test(req.body.kullanici_adi.trim().toLowerCase())) return res.status(400).json({ error: 'Kullanıcı adı 3–40 karakter olmalı; harf, rakam, nokta, alt çizgi veya tire kullanın.' });
+      username = req.body.kullanici_adi.trim().toLowerCase();
+      if (req.user.yerel_demo_admin && username !== req.user.kullanici_adi) return res.status(403).json({ error: 'Yerel demo admin kullanıcı adı sabittir; Ad Soyad bilgisini düzenleyebilirsiniz.' });
+    }
     const fullName = typeof req.body?.ad_soyad === 'string'
       ? req.body.ad_soyad.trim().slice(0, 80)
       : req.user.ad_soyad;
@@ -430,9 +436,9 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
     const typeCompleted = hasValidType ? true : req.user.kullanici_turu_tamamlandi;
 
     const clearCustomPhoto = req.body?.ozel_fotografi_kaldir === true;
-    const { rows } = await db.query(
+    try { const { rows } = await db.query(
       `UPDATE kullanicilar
-       SET ad_soyad = $1,
+       SET ad_soyad = $1, kullanici_adi = CASE WHEN $8 THEN $7 ELSE kullanici_adi END,
            profil_gorsel_url = $2,
            kullanici_turu = $3,
            kullanici_turu_tamamlandi = $4,
@@ -446,9 +452,13 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
                  profil_fotografi_guncelleme,
                  EXISTS (SELECT 1 FROM bagli_hesaplar b WHERE b.kullanici_id = kullanicilar.id AND b.saglayici = 'google') AS google_bagli,
                  olusturulma_tarihi`,
-      [fullName, avatarUrl, userType, typeCompleted, req.user.id, clearCustomPhoto]
+      [fullName, avatarUrl, userType, typeCompleted, req.user.id, clearCustomPhoto, username, Object.hasOwn(req.body || {}, 'kullanici_adi')]
     );
     res.json({ data: { user: sanitizeUser(rows[0]) } });
+    } catch (error) {
+      if (error.code === '23505') return res.status(409).json({ error: 'Bu kullanıcı adı zaten alınmış. Başka bir ad seçin.' });
+      throw error;
+    }
   });
 
   // Kullanıcı profil fotoğrafı görüntüleme (yalnızca oturum sahibinin kendi fotoğrafı)
@@ -580,7 +590,7 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
     }
     if (!isGoogleOAuthConfigured()) {
       return res.status(503).json({
-        error: 'Google OAuth henüz yapılandırılmadı. KURULUM.md içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte bağlantı kurulmaz.',
+        error: 'Google OAuth henüz yapılandırılmadı. backend/.env içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte bağlantı kurulmaz.',
       });
     }
     if (!loginLimiter.check(`glink:${req.user.id}`)) {
@@ -647,7 +657,7 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
     }
     if (!isGoogleOAuthConfigured()) {
       return res.status(503).json({
-        error: 'Google ile giriş henüz yapılandırılmadı. KURULUM.md içindeki Google OAuth adımlarını tamamlayın.',
+        error: 'Google ile giriş henüz yapılandırılmadı. backend/.env içindeki Google OAuth adımlarını tamamlayın.',
       });
     }
     const now = Date.now();

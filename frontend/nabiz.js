@@ -1,3 +1,5 @@
+import { PAGE_GUIDES, getPageGuide, safeGuideRoute, ASSISTANT_ROLE } from './assistant-guide.js';
+export { PAGE_GUIDES } from './assistant-guide.js';
 import * as THREE from './vendor/three/three.module.min.js';
 import { GLTFLoader } from './vendor/three/GLTFLoader.js';
 import {
@@ -33,22 +35,11 @@ const CHAT_DEFAULT_H = 520;
 const CHAT_MARGIN = 12;
 
 export const WELCOME_MESSAGE =
-  'Merhaba! Ben Nabız, HücreLab AI’nın küçük dijital asistanıyım. E-posta veya Google hesabınla giriş yaparak mikroskop görüntülerini analiz edebilir, hücreleri sayabilir ve araştırmalarını yapay zekâ ile destekleyebilirsin!';
+  'Merhaba! Ben Nabız, HücreLab AI’nın Hücre ve Doku Analizi Asistanıyım. E-posta veya Google hesabınla giriş yaparak mikroskop görüntülerini analiz edebilir, hücreleri sayabilir ve araştırmalarını yapay zekâ ile destekleyebilirsin!';
 
-export const PAGE_GUIDES = {
-  cells: 'Örnek görüntüyü seç, veri setinden çağır veya anonim mikroskop görüntüsü yükle. Analiz Et düğmesi CellposeDINO modelini çalıştırır ve hücre maskelerini gösterir.',
-  history: 'Kişisel analiz geçmişini burada arayabilir, filtreleyebilir, iki analizi karşılaştırabilir ve CSV/XLSX olarak indirebilirsin; görüntüler saklanmaz.',
-  datasets: 'Bu sayfada CC0 lisanslı BBBC009v1 ve BBBC039v1 veri setlerini, kayan görselleri, Model Performans Özetini ve açılır Teknik Test Sonuçlarını inceleyebilirsin.',
-  account: 'Hesabım ekranında profil fotoğrafını, ad soyadını, kullanıcı türünü ve kişisel analiz istatistiklerini yönetebilir veya güvenli çıkış yapabilirsin.',
-  'admin-login': 'Bu ekran yalnızca yönetici sistem yetkisine sahip hesaplar içindir.',
-  admin: 'Admin Paneli üzerinden kayıtlı kullanıcıları, gerçek analizleri, model istatistiklerini, servis durumlarını ve kurmaca laboratuvar kayıtlarını izleyebilirsin.',
-  home: 'Burada HücreLab AI’nın özelliklerini keşfedebilirsin. İhtiyacın olan işlemi kartlardan ya da sol menüden açabilirsin.',
-  login: 'Kayıtlı kullanıcı adın veya e-posta adresinle giriş yaparak HücreLab AI analiz laboratuvarına geçebilirsin.',
-  register: 'Kullanıcı adın, e-posta adresin, kullanıcı türün ve parolanla yeni hesap oluşturarak kendi analiz geçmişini güvenle saklayabilirsin.',
-};
 
 const SOURCE_LABELS = {
-  intro: 'Nabız · Dijital Asistan',
+  intro: `Nabız · ${ASSISTANT_ROLE}`,
   gemini: 'Yapay zekâ rehberi · Gemini',
   faq: 'Yerel kural tabanlı rehber',
   guard: 'Gizlilik ve kapsam uyarısı',
@@ -71,6 +62,7 @@ export function initNabiz({
   initialMode = 'corner',
   modelUrl = MODEL_URL,
   assistantApi = ASSISTANT_API,
+  getCurrentUser = () => null,
 } = {}) {
   const host = document.getElementById('nabiz-assistant');
   if (!host) {
@@ -115,6 +107,8 @@ export function initNabiz({
 
   let mode = initialMode; // 'welcome' | 'walking' | 'corner'
   let routeKey = initialRoute;
+  const getAccess = () => { const user = getCurrentUser(); return { authenticated: Boolean(user), isAdmin: user?.sistem_yetkisi === 'yonetici' }; };
+  const getSafeCurrentRoute = () => safeGuideRoute(routeKey, getAccess());
   let minimized = false;
   let menuOpen = false;
   let bubbleOpen = false;
@@ -907,7 +901,7 @@ export function initNabiz({
 
   function renderSuggestions(list) {
     if (!chatSuggestions) return;
-    const items = Array.isArray(list) && list.length ? list : getClientSuggestions(routeKey);
+    const items = Array.isArray(list) && list.length ? list : getClientSuggestions(getSafeCurrentRoute());
     chatSuggestions.replaceChildren();
     for (const label of items) {
       const btn = document.createElement('button');
@@ -952,7 +946,7 @@ export function initNabiz({
     hasUserSentMessage = false;
     if (chatLog) chatLog.replaceChildren();
     setSuggestionsCollapsed(false);
-    renderSuggestions(getClientSuggestions(routeKey));
+    renderSuggestions(getClientSuggestions(getSafeCurrentRoute()));
     if (notifyServer) {
       const resetUrl = assistantApi.endsWith('/ask')
         ? `${assistantApi.slice(0, -4)}/reset`
@@ -977,12 +971,12 @@ export function initNabiz({
       chatInitialized = true;
       appendChatMessage(
         'bot',
-        'Merhaba! Ben Nabız. Bulunduğun ekran, hücre analizi, CellposeDINO, analiz geçmişi ya da merak ettiğin her konuda benimle sohbet edebilirsin!',
+        'Merhaba! Ben Nabız, Hücre ve Doku Analizi Asistanın. Bulunduğun ekran, CellposeDINO, CellViT ve analiz sonucu terimleri hakkında yardımcı olabilirim!',
         'intro'
       );
       setSuggestionsCollapsed(false);
     }
-    renderSuggestions(getClientSuggestions(routeKey));
+    renderSuggestions(getClientSuggestions(getSafeCurrentRoute()));
     if (!isReducedMotion() && !sending && !userTyping && clipsByName.has('Think')) {
       playClip('Think', { fadeSeconds: 0.2, loop: false, followWith: 'Idle' });
     }
@@ -1218,13 +1212,14 @@ export function initNabiz({
   }
 
   async function requestAssistantReply(question, reqConvId) {
+    const requestRoute = getSafeCurrentRoute();
     // Hassas kişisel veri veya tıbbi tavsiye soruları asla ağa/Gemini'ye gönderilmez.
     const localGuard = detectClientSensitiveOrMedical(question);
     if (localGuard.blocked) {
       return {
         reply: localGuard.reply,
         source: 'guard',
-        suggestions: getClientSuggestions(routeKey),
+        suggestions: getClientSuggestions(getSafeCurrentRoute()),
       };
     }
 
@@ -1236,7 +1231,7 @@ export function initNabiz({
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question, route: routeKey, conversationId: reqConvId }),
+        body: JSON.stringify({ question, route: requestRoute, conversationId: reqConvId }),
         signal: controller.signal,
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -1251,7 +1246,7 @@ export function initNabiz({
       window.clearTimeout(timeoutId);
       if (activeAskController === controller) activeAskController = null;
     }
-    return { ...answerClientFaq(question, routeKey), fallbackReason: 'api_unavailable' };
+    return { ...answerClientFaq(question, requestRoute), fallbackReason: 'api_unavailable' };
   }
 
   async function submitQuestion(rawText) {
@@ -1273,13 +1268,13 @@ export function initNabiz({
       const result = await requestAssistantReply(question, reqConvId);
       if (disposed || reqConvId !== conversationId || !result) return;
       appendChatMessage('bot', result.reply, result.source || 'faq', result.fallbackReason || null);
-      renderSuggestions(result.suggestions);
+      renderSuggestions(getClientSuggestions(getSafeCurrentRoute()));
       setChatBusy(false);
       exitTypingPosture({ happy: result.source !== 'guard' });
       if (chatOpen) chatInput?.focus();
     } catch {
       if (disposed || reqConvId !== conversationId) return;
-      const fallback = answerClientFaq(question, routeKey);
+      const fallback = answerClientFaq(question, getSafeCurrentRoute());
       appendChatMessage('bot', fallback.reply, fallback.source, 'api_unavailable');
       renderSuggestions(fallback.suggestions);
       setChatBusy(false);
@@ -1372,13 +1367,13 @@ export function initNabiz({
       closeBubble();
       setMenuOpen(false);
       if (chatOpen) {
-        renderSuggestions(getClientSuggestions(routeKey));
+        renderSuggestions(getClientSuggestions(getSafeCurrentRoute()));
       }
     }
   }
 
   function openCurrentPageGuide() {
-    const text = PAGE_GUIDES[routeKey] || PAGE_GUIDES.home;
+    const text = getPageGuide(routeKey, getAccess());
     renderBubble('Sayfa tanıtımı', text);
     setMenuOpen(false);
   }

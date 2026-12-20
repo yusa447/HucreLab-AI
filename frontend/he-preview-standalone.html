@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>H&amp;E Doku Analizi — Bağımsız Yerel Test Sayfası | HücreLab AI</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="cells.css">
+  <link rel="stylesheet" href="he-preview.css">
+  <link rel="stylesheet" href="app-navy-theme.css">
+  <style>
+    body.he-standalone-body { display: block; margin: 0; padding: 24px; }
+    .he-standalone-main { max-width: 1380px; margin: 0 auto; }
+  </style>
+</head>
+<body class="he-standalone-body">
+  <main class="he-standalone-main" tabindex="-1">
+    <section id="view-he-preview" class="view he-view" data-view="he-preview" aria-labelledby="he-title">
+      <header class="page-header history-page-header">
+        <div>
+          <p class="eyebrow">CELLVIT (HIPT + PANNUKE) · BAĞIMSIZ YEREL TEST SAYFASI (DB-SİZ)</p>
+          <h1 id="he-title" tabindex="-1">H&amp;E Doku Analizi</h1>
+          <hr class="heading-rule">
+          <p>Salt okunur teknik sayfa: PanNuke örnek görüntüsünü veya kayıtlı CMU-1-Small-Region sonucunu inceleyin. Canlı CellViT analizi için normal uygulamada oturum açın.</p>
+        </div>
+      </header>
+
+      <div class="he-research-banner" role="note" aria-label="Araştırma amaçlı model çıktısı uyarısı">
+        <span class="he-research-badge">Araştırma Amaçlı Model Çıktısı</span>
+        <span>Hazır CellViT (HIPT + PanNuke) ağırlıklarıyla yerel araştırma/teknik pilot analizidir. Tıbbi teşhis, patoloji raporu veya klinik değerlendirme sağlamaz.</span>
+      </div>
+
+      <div class="he-lab-grid">
+        <div class="he-left-col">
+          <section class="panel cells-card" aria-labelledby="he-input-heading">
+            <div class="cells-card-head">
+              <div>
+                <p class="eyebrow">GİRDİ GÖRÜNTÜSÜ</p>
+                <h2 id="he-input-heading">Doku Görüntüsü</h2>
+              </div>
+              <span class="cells-limit-badge">H&amp;E · 256×256</span>
+            </div>
+
+            <div class="cells-upload-actions">
+              <button id="he-sample-quick" class="secondary" type="button">Örnek Görüntüyü Seç</button>
+              <button id="he-back-cmu" class="secondary" type="button">CMU Örneğini Aç</button>
+            </div>
+
+            <div id="he-selected-info" class="cells-file-info" hidden>
+              <img id="he-selected-thumb" class="cells-file-thumb" alt="Seçilen H&amp;E doku küçük önizlemesi" crossorigin="use-credentials">
+              <div class="cells-file-meta">
+                <strong id="he-selected-id">—</strong>
+                <span id="he-selected-dims" class="muted">—</span>
+                <span id="he-selected-source" class="muted">—</span>
+              </div>
+            </div>
+
+
+            <p class="cells-disclaimer">Yalnızca yerel araştırma ve teknik pilot örnekleri kullanılır. Model tıbbi teşhis sağlamaz.</p>
+          </section>
+
+          <section class="panel cells-card" aria-labelledby="he-run-heading">
+            <div class="cells-card-head">
+              <div>
+                <p class="eyebrow">SALT OKUNUR TEKNİK ÖNİZLEME</p>
+                <h2 id="he-run-heading">Önizleme Kontrolleri</h2>
+              </div>
+            </div>
+
+            <div class="cell-actions cells-run-actions">
+              <button id="he-reset-btn" class="secondary" type="button">Önizlemeyi Temizle</button>
+            </div>
+
+            <div id="he-loading" class="cells-loading" role="status" aria-live="polite" hidden>
+              <div class="cells-loading-track"><div class="cells-loading-bar"></div></div>
+              <span id="he-loading-text">CellViT GPU üzerinde görüntüyü analiz ediyor…</span>
+            </div>
+            <p id="he-status" class="notice" role="status" hidden></p>
+          </section>
+
+          <section class="panel" aria-labelledby="he-meta-heading">
+            <p class="eyebrow">YEREL KOŞU BİLGİSİ</p>
+            <h2 id="he-meta-heading">Teknik Özet</h2>
+            <dl class="he-meta-list">
+              <dt>Örnek Kesit</dt>
+              <dd id="he-meta-sample">—</dd>
+              <dt>Model</dt>
+              <dd id="he-meta-model">CellViT-256-x40-AMP (HIPT + PanNuke)</dd>
+              <dt>Koşu Ortamı</dt>
+              <dd id="he-meta-env">WSL2 · RTX 3050 4 GB · batch_size=2 · AMP</dd>
+              <dt>Kapsam</dt>
+              <dd id="he-meta-role">Salt okunur kayıtlı teknik önizleme</dd>
+            </dl>
+          </section>
+
+          <section id="he-pred-summary-card" class="panel" aria-labelledby="he-pred-summary-heading" hidden>
+            <p class="eyebrow">ÇEKİRDEK TAHMİN ÖZETİ</p>
+            <h2 id="he-pred-summary-heading">Model Tahmin Özeti</h2>
+            <dl class="he-meta-list">
+              <dt>Toplam Sınıflandırılmış Çekirdek</dt>
+              <dd id="he-pred-total">—</dd>
+              <dt>En Sık Tahmin Edilen Sınıf</dt>
+              <dd id="he-pred-top-class">—</dd>
+              <dt>Neoplastik Sınıf (Sayı / Pay)</dt>
+              <dd id="he-pred-neoplastic">—</dd>
+            </dl>
+            <p class="cells-area-note">Paylar toplam sınıflandırılmış çekirdek sayısı üzerinden hesaplanır; araştırma amaçlı model çıktısıdır, klinik teşhis değildir.</p>
+          </section>
+        </div>
+
+        <div class="he-right-col">
+          <section class="panel he-viewer-card" aria-labelledby="he-viewer-heading">
+            <div class="cells-card-head">
+              <div>
+                <p class="eyebrow">GÖRSEL İNCELEME</p>
+                <h2 id="he-viewer-heading">Sonuç Görüntüleyicisi</h2>
+              </div>
+            </div>
+
+            <div id="he-viewer-empty" class="cells-viewer-empty" hidden>
+              <strong>Henüz H&amp;E doku görüntüsü seçilmedi.</strong>
+              <p>Örnek Görüntüyü Seç ile orijinal PanNuke görüntüsünü, CMU Örneğini Aç ile kayıtlı teknik sonucu inceleyin. Bu sayfa canlı çıkarım başlatmaz.</p>
+            </div>
+
+            <div id="he-workspace" class="he-viewer-body" hidden>
+              <div class="he-toolbar">
+                <div id="he-pannuke-mode-tabs" class="he-toolbar-group" role="group" aria-label="Görüntüleme görünümü" hidden>
+                  <button type="button" class="cells-mode-btn" data-he-view="original" aria-pressed="false">Orijinal</button>
+                  <button type="button" class="cells-mode-btn is-active" data-he-view="prediction" aria-pressed="true">CellViT Tahmini</button>
+                </div>
+                <div class="he-toolbar-group" role="group" aria-label="Kontur görünüm kontrolleri">
+                  <button id="he-toggle-contours" class="cells-mode-btn is-active" type="button" aria-pressed="true">Konturları Gizle</button>
+                  <button id="he-toggle-fill" class="cells-mode-btn" type="button" aria-pressed="false">Hafif Dolgu</button>
+                  <label class="he-opacity-wrap" for="he-opacity-range">
+                    <span>Opaklık (<span id="he-opacity-label">%90</span>)</span>
+                    <input id="he-opacity-range" type="range" min="0" max="100" value="90" aria-label="Kontur opaklığı">
+                  </label>
+                </div>
+                <div class="he-toolbar-group" role="group" aria-label="Yakınlaştırma kontrolleri">
+                  <button id="he-zoom-out" class="secondary cells-tool-btn" type="button" aria-label="Uzaklaştır">−</button>
+                  <span id="he-zoom-label" class="cells-zoom-label">%100</span>
+                  <button id="he-zoom-in" class="secondary cells-tool-btn" type="button" aria-label="Yakınlaştır">+</button>
+                  <button id="he-zoom-reset" class="secondary cells-tool-btn" type="button">Sıfırla</button>
+                </div>
+              </div>
+
+              <div id="he-viewport" class="he-viewport" aria-label="Yakınlaştırılabilir H&amp;E görüntü ve kontur sahnesi">
+                <div id="he-stage-surface" class="he-stage-surface">
+                  <img id="he-base-img" class="he-base-img" alt="H&amp;E doku görüntüsü">
+                  <svg id="he-contour-svg" class="he-contour-svg" role="img" aria-label="CellViT çekirdek kontur katmanı"></svg>
+                </div>
+              </div>
+              <p class="muted he-viewport-hint">Yakınlaştırmak için + / − düğmelerini veya fare tekerleğini kullanın; yakınlaştırıldığında sürükleyerek kaydırabilirsiniz. Görüntü ve konturlar aynı dönüşümü kullanır.</p>
+            </div>
+          </section>
+
+          <section id="he-result-metrics-card" class="panel cells-card" aria-labelledby="he-metrics-heading" hidden>
+            <div class="cells-card-head">
+              <div>
+                <p class="eyebrow">SAYISAL ÖZET</p>
+                <h2 id="he-metrics-heading">Analiz Sonuçları</h2>
+              </div>
+            </div>
+            <div class="cell-metrics cells-kpi-grid">
+              <div class="cells-kpi-box">
+                <small>Tahmini Çekirdek</small>
+                <strong id="he-kpi-total">—</strong>
+              </div>
+              <div class="cells-kpi-box">
+                <small>Çıkarım Süresi</small>
+                <strong id="he-kpi-time">—</strong>
+              </div>
+              <div class="cells-kpi-box">
+                <small>Koşu Türü</small>
+                <strong id="he-kpi-mode">—</strong>
+              </div>
+              <div class="cells-kpi-box">
+                <small>Neoplastik Payı</small>
+                <strong id="he-kpi-neo">—</strong>
+              </div>
+            </div>
+          </section>
+
+          <section id="he-pannuke-result-card" class="panel" aria-labelledby="he-pn-result-heading" hidden>
+            <p id="he-pn-result-eyebrow" class="eyebrow">SEÇİLİ ÖRNEK · REFERANSLA KARŞILAŞTIRMA</p>
+            <h2 id="he-pn-result-heading">Referansla Karşılaştırma (Seçili Örnek)</h2>
+            <dl class="he-meta-list">
+              <dt>Seçili Örnek</dt>
+              <dd id="he-pn-sample-id">—</dd>
+              <dt>Referans Çekirdek</dt>
+              <dd id="he-pn-ref-count">—</dd>
+              <dt>Tahmini Çekirdek (Ham)</dt>
+              <dd id="he-pn-pred-count">—</dd>
+              <dt>Eşleşen (TP)</dt>
+              <dd id="he-pn-tp">—</dd>
+              <dt>Eşleşmeyen Tahmin (FP)</dt>
+              <dd id="he-pn-fp">—</dd>
+              <dt>Kaçırılan Çekirdek (FN)</dt>
+              <dd id="he-pn-fn">—</dd>
+              <dt>Tespit F1 / Ort. IoU</dt>
+              <dd id="he-pn-f1-iou">—</dd>
+              <dt>Eşleşen Sınıf Doğruluğu</dt>
+              <dd id="he-pn-cls-acc">—</dd>
+            </dl>
+            <p id="he-pn-contour-note" class="cells-area-note" hidden></p>
+            <div class="he-pilot-box">
+              <p class="eyebrow" style="margin:0 0 6px;">ÖNCEDEN HESAPLANMIŞ PİLOT ÖZETİ (10 ÖRNEK · YENİ KOŞUDAN AYRI)</p>
+              <dl class="he-meta-list">
+                <dt>10 Örnekte Tespit F1</dt>
+                <dd id="he-pn-pilot-f1">—</dd>
+                <dt>Bulunan ve Doğru Sınıflandırılan</dt>
+                <dd id="he-pn-pilot-e2e">—</dd>
+              </dl>
+              <p class="cells-area-note" style="margin-top:8px;">Önceden hesaplanmış teknik pilotun 10 meme dokusu yaması genel sonuçlarıdır; yukarıdaki seçili örnek veya yeni canlı GPU koşusu sonucu değildir. Epitel ve ölü çekirdek sınıfları bu alt kümede yer almamaktadır.</p>
+            </div>
+          </section>
+
+          <section id="he-export-card" class="panel cells-card cells-export-card" aria-labelledby="he-export-heading" hidden>
+            <div class="cells-card-head">
+              <div>
+                <p class="eyebrow">DIŞA AKTARMA</p>
+                <h2 id="he-export-heading">Sonuçları İndir</h2>
+              </div>
+            </div>
+            <p class="muted" style="margin:0 0 14px;">İndirme işlemleri mevcut ekrandaki sonucu kullanır; CellViT modelini yeniden çalıştırmaz.</p>
+            <div class="cells-export-actions">
+              <button id="he-export-png" type="button">PNG İndir</button>
+              <button id="he-export-csv" class="secondary" type="button">CSV İndir (Excel TR)</button>
+              <button id="he-export-xlsx" class="secondary" type="button">Excel İndir (.xlsx)</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <section id="he-dist-section" class="panel he-dist-section" aria-labelledby="he-dist-heading" hidden>
+        <div class="cells-card-head">
+          <div>
+            <p class="eyebrow">5 SINIF ÇEKİRDEK DAĞILIMI</p>
+            <h2 id="he-dist-heading">Tahmini çekirdek dağılımı</h2>
+          </div>
+          <div class="he-dist-total-pill">
+            <span id="he-dist-total-label">Toplam sınıflandırılmış çekirdek</span>
+            <strong id="he-dist-total">—</strong>
+          </div>
+        </div>
+
+        <p class="eyebrow" style="margin:10px 0 8px;">SINIF LEJANDI (AÇ / KAPAT)</p>
+        <div id="he-class-legend" class="he-legend-grid" role="group" aria-label="Çekirdek sınıf filtreleri"></div>
+
+        <div class="he-dist-split">
+          <ul id="he-dist-list" class="he-dist-list" aria-label="Sınıf bazlı yatay çubuk dağılımı"></ul>
+
+          <div class="cell-table-wrap" style="margin:0;">
+            <table class="cell-table" aria-label="Sınıf, adet ve pay tablosu">
+              <thead>
+                <tr>
+                  <th>Sınıf</th>
+                  <th>Adet</th>
+                  <th>Pay (%)</th>
+                </tr>
+              </thead>
+              <tbody id="he-dist-table-body"></tbody>
+              <tfoot id="he-dist-table-foot">
+                <tr id="he-dist-bg-row" hidden>
+                  <td>Arka plan / Sınıfsız Tahmin</td>
+                  <td id="he-dist-bg-count">0</td>
+                  <td>Payda dışı</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+
+        <p id="he-dist-note" class="cells-area-note">Paylar, o sınıfın adedinin toplam sınıflandırılmış çekirdek sayısına bölünmesiyle hesaplanır; yüzdeler çekirdek sınıf dağılımını gösterir, klinik teşhis veya doğruluk skoru değildir.</p>
+      </section>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initHePreview } from './he-preview.js';
+    const preview = initHePreview(`${window.location.origin}/api`);
+    preview.onRoute('he-preview');
+  </script>
+</body>
+</html>

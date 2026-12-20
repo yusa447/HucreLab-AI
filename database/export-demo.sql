@@ -90,7 +90,8 @@ CREATE TABLE IF NOT EXISTS hucre_analizleri (
   analiz_adi text NOT NULL DEFAULT '' CHECK (char_length(analiz_adi) <= 120),
   arastirmaci_notlari text NOT NULL DEFAULT '' CHECK (char_length(arastirmaci_notlari) <= 1000),
   veri_seti_kodu text NOT NULL DEFAULT '' CHECK (char_length(veri_seti_kodu) <= 40),
-  ornek_kimligi text NOT NULL DEFAULT '' CHECK (char_length(ornek_kimligi) <= 120)
+  ornek_kimligi text NOT NULL DEFAULT '' CHECK (char_length(ornek_kimligi) <= 120),
+  he_ozeti jsonb CHECK (he_ozeti IS NULL OR jsonb_typeof(he_ozeti) = 'object')
 );
 
 CREATE INDEX IF NOT EXISTS hucre_analizleri_kullanici_idx

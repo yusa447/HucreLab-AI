@@ -1,3 +1,5 @@
+import {datasetSample,renderRecordDetail,recordExportBlob} from './record-table.js';
+import {triggerBlobDownload} from './export-utils.js';
 const USER_TYPE_LABELS = {
   ogrenci: 'Öğrenci',
   akademisyen: 'Akademisyen',
@@ -26,6 +28,20 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
   let pendingAvatarFile = null;
   let pendingAvatarPreviewUrl = null;
   let presetChangedExplicitly = false;
+  let editingProfile = false;
+  function setProfileEditing(editing) {
+    editingProfile = editing;
+    if ($('acc-full-name')) $('acc-full-name').readOnly = !editing;
+    if ($('acc-username')) $('acc-username').readOnly = !editing || Boolean(currentUser?.yerel_demo_admin);
+    if ($('acc-edit')) $('acc-edit').hidden = editing;
+    if ($('acc-cancel')) $('acc-cancel').hidden = !editing;
+  }
+  $('acc-edit')?.addEventListener('click', () => { setProfileEditing(true); $('acc-full-name')?.focus(); });
+  $('acc-cancel')?.addEventListener('click', () => {
+    clearPendingAvatar(); presetChangedExplicitly = false;
+    if (currentUser) fillProfileForm(currentUser);
+    setProfileEditing(false);
+  });
 
   function nextAccountSignal() {
     if (accountAbortCtrl) accountAbortCtrl.abort();
@@ -53,6 +69,8 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
   }
 
   function clearAccountUi() {
+    setProfileEditing(false);
+    if ($('acc-username')) $('acc-username').value = '';
     accountGen++;
     if (accountAbortCtrl) {
       accountAbortCtrl.abort();
@@ -193,6 +211,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
 
     $('acc-user-type').value = u.kullanici_turu || 'bagimsiz_kullanici';
     $('acc-full-name').value = u.ad_soyad || '';
+    if ($('acc-username')) { $('acc-username').value = u.kullanici_adi || ''; $('acc-username').title = u.yerel_demo_admin ? 'Yerel demo admin kullanıcı adı sabittir.' : ''; }
     $('acc-avatar-url').value = u.profil_gorsel_url || DEFAULT_AVATAR;
     const typeNotice = $('acc-type-notice');
     if (typeNotice) typeNotice.hidden = u.kullanici_turu_tamamlandi !== false;
@@ -249,7 +268,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     if (!googleEnabled) {
       showMsg(
         noticeId,
-        'Google ile giriş henüz yapılandırılmadı. KURULUM.md içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte giriş yapılmaz.',
+        'Google ile giriş henüz yapılandırılmadı. backend/.env içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte giriş yapılmaz.',
         true
       );
       return;
@@ -350,6 +369,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
         signal,
         body: JSON.stringify({
           ad_soyad: $('acc-full-name').value,
+          ...(editingProfile && $('acc-username')?.value !== (currentUser.kullanici_adi || '') ? { kullanici_adi: $('acc-username').value } : {}),
           kullanici_turu: $('acc-user-type').value,
           profil_gorsel_url: $('acc-avatar-url').value,
           ozel_fotografi_kaldir: presetChangedExplicitly,
@@ -358,6 +378,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
       if (gen !== accountGen || !currentUser || currentUser.id !== expectedUserId) return;
       presetChangedExplicitly = false;
       currentUser = data.user;
+      setProfileEditing(false);
       syncUi();
       showMsg('account-status', 'Profil bilgileriniz PostgreSQL veritabanına kaydedildi.');
     } catch (err) {
@@ -508,7 +529,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     if (!googleEnabled) {
       showMsg(
         'acc-google-link-status',
-        'Google OAuth henüz yapılandırılmadı. KURULUM.md içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte bağlantı kurulmaz.',
+        'Google OAuth henüz yapılandırılmadı. backend/.env içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte bağlantı kurulmaz.',
         true
       );
       return;
@@ -585,6 +606,8 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
   let adminUsersPage = 1;
   const ADMIN_USERS_PAGE_SIZE = 10;
   let adminAnalysesPage = 1;
+  let adminAnalysesSeq=0;
+  const adminType=()=>$('admin-analysis-type')?.value || 'all';
   const ADMIN_ANALYSES_PAGE_SIZE = 15;
   let activeAdminTab = 'overview';
 
@@ -783,16 +806,10 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     }
   }
 
-  async function fetchAdminAnalyses() {
-    const aBody = $('admin-analyses-rows');
-    if (!aBody || currentUser?.sistem_yetkisi !== 'yonetici') return;
-    const gen = adminLoadGen;
-    const expectedAdminId = currentUser.id;
-    if (adminAnalysesAbortCtrl) adminAnalysesAbortCtrl.abort();
-    adminAnalysesAbortCtrl = new AbortController();
+  function adminAnalysisQuery() {
     const params = new URLSearchParams({
       page: String(adminAnalysesPage),
-      pageSize: String(ADMIN_ANALYSES_PAGE_SIZE),
+      pageSize: String(ADMIN_ANALYSES_PAGE_SIZE), type:adminType(),
     });
     const qUser = ($('admin-analysis-user')?.value || '').trim();
     const dsVal = ($('admin-analysis-dataset')?.value || '').trim();
@@ -802,9 +819,41 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     if (dsVal) params.set('dataset', dsVal);
     if (fromVal) params.set('from', fromVal);
     if (toVal) params.set('to', toVal);
+
+    return params;
+  }
+  function adminAnalysisHead() {
+    const head=$('admin-analyses-head');if(!head)return;
+    const tissue=adminType()==='tissue';
+    const labels=['Tarih','Kullanıcı','Analiz Adı',tissue?'Veri Seti / Örnek':'Veri Seti','Model','Cihaz',tissue?'Tahmini Çekirdek':adminType()==='all'?'Hücre / Çekirdek':'Hücre',...(tissue?['Çekirdek Kaplama Oranı']:[]),'Çıkarım Süresi','İşlem'];
+    head.replaceChildren(...labels.map(label=>{const th=document.createElement('th');th.textContent=label;return th;}));
+  }
+  async function exportAdminAnalyses(format) {
+    if(currentUser?.sistem_yetkisi!=='yonetici')return;
+    const userId=currentUser.id,gen=adminLoadGen,seq=adminAnalysesSeq,type=adminType(),query=adminAnalysisQuery();query.set('pageSize','50');
+    const rows=[];let page=1,totalPages=1;
+    try {do {
+      query.set('page',String(page));const body=await reqFull('/admin/analyses?'+query.toString());
+      if(gen!==adminLoadGen||seq!==adminAnalysesSeq||currentUser?.id!==userId||currentUser?.sistem_yetkisi!=='yonetici')return;
+      rows.push(...body.data);totalPages=body.meta.totalPages;page++;
+    }while(page<=totalPages);
+    triggerBlobDownload(recordExportBlob(rows,type,format,{admin:true}),'hucrelab-admin-analizler.'+format);
+    }catch(error){if(gen===adminLoadGen&&seq===adminAnalysesSeq)showMsg('admin-status',error.message,true);}
+  }
+  $('admin-analyses-csv')?.addEventListener('click',()=>exportAdminAnalyses('csv'));
+  $('admin-analyses-xlsx')?.addEventListener('click',()=>exportAdminAnalyses('xlsx'));
+  async function fetchAdminAnalyses() {
+    const aBody = $('admin-analyses-rows');
+    if (!aBody || currentUser?.sistem_yetkisi !== 'yonetici') return;
+    const gen = adminLoadGen; const seq=++adminAnalysesSeq;
+    adminAnalysisHead();aBody.replaceChildren();if($('admin-analysis-detail'))$('admin-analysis-detail').hidden=true;
+    const expectedAdminId = currentUser.id;
+    if (adminAnalysesAbortCtrl) adminAnalysesAbortCtrl.abort();
+    adminAnalysesAbortCtrl = new AbortController();
+    const params=adminAnalysisQuery();
     try {
       const body = await reqFull(`/admin/analyses?${params.toString()}`, { signal: adminAnalysesAbortCtrl.signal });
-      if (gen !== adminLoadGen || !currentUser || currentUser.id !== expectedAdminId || currentUser.sistem_yetkisi !== 'yonetici') return;
+      if (seq!==adminAnalysesSeq || gen !== adminLoadGen || !currentUser || currentUser.id !== expectedAdminId || currentUser.sistem_yetkisi !== 'yonetici') return;
       const items = Array.isArray(body.data) ? body.data : [];
       const meta = body.meta || { total: items.length, page: 1, totalPages: 1 };
       adminAnalysesPage = meta.page;
@@ -814,7 +863,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
       aBody.replaceChildren();
       for (const a of items) {
         const tr = document.createElement('tr');
-        const dsLabel = a.veri_seti_kodu ? String(a.veri_seti_kodu).toUpperCase() : 'Kullanıcı';
+        const dsLabel = adminType()==='tissue'?datasetSample(a):(a.veri_seti_kodu ? String(a.veri_seti_kodu).toUpperCase() : 'Kayıtlı değil');
         const analysisCells = [
           { text: new Date(a.olusturulma_tarihi).toLocaleString('tr-TR') },
           { text: a.kullanici_adi || a.eposta || 'V1 Anonim Kayıt' },
@@ -823,6 +872,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
           { text: a.model_adi, strong: true },
           { text: a.cihaz, italic: true },
           { text: fmt.format(a.hucre_sayisi), strong: true },
+          ...(adminType()==='tissue'?[{text:a.on_plan_yuzdesi==null?'Kayıtlı değil':'%'+fmt.format(a.on_plan_yuzdesi)}]:[]),
           { text: `${fmt.format(a.cikarim_suresi_sn)} sn`, underline: true },
         ];
         for (const c of analysisCells) {
@@ -844,10 +894,11 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
           }
           tr.append(td);
         }
+        const action=document.createElement('td'),button=document.createElement('button');button.type='button';button.className='secondary hist-row-btn';button.textContent='Detay';button.addEventListener('click',()=>{const detail=$('admin-analysis-detail');if(detail){renderRecordDetail(detail,a);detail.scrollIntoView({behavior:'smooth',block:'nearest'});}});action.append(button);tr.append(action);
         aBody.append(tr);
       }
     } catch (err) {
-      if (err?.name === 'AbortError' || gen !== adminLoadGen) return;
+      if (err?.name === 'AbortError' || seq!==adminAnalysesSeq || gen !== adminLoadGen) return;
       showMsg('admin-status', err.message, true);
     }
   }
@@ -856,13 +907,14 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
   $('admin-users-prev')?.addEventListener('click', () => { adminUsersPage = Math.max(1, adminUsersPage - 1); fetchAdminUsers(); });
   $('admin-users-next')?.addEventListener('click', () => { adminUsersPage++; fetchAdminUsers(); });
 
-  for (const id of ['admin-analysis-user', 'admin-analysis-dataset', 'admin-analysis-from', 'admin-analysis-to']) {
+  for (const id of ['admin-analysis-type','admin-analysis-user', 'admin-analysis-dataset', 'admin-analysis-from', 'admin-analysis-to']) {
     $(id)?.addEventListener(id === 'admin-analysis-user' ? 'input' : 'change', () => {
       adminAnalysesPage = 1;
       fetchAdminAnalyses();
     });
   }
   $('admin-analysis-clear')?.addEventListener('click', () => {
+    if($('admin-analysis-type'))$('admin-analysis-type').value='all';
     if ($('admin-analysis-user')) $('admin-analysis-user').value = '';
     if ($('admin-analysis-dataset')) $('admin-analysis-dataset').value = '';
     if ($('admin-analysis-from')) $('admin-analysis-from').value = '';
@@ -879,7 +931,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     if (adminUsersAbortCtrl) { adminUsersAbortCtrl.abort(); adminUsersAbortCtrl = null; }
     if (adminAnalysesAbortCtrl) { adminAnalysesAbortCtrl.abort(); adminAnalysesAbortCtrl = null; }
     adminUsersPage = 1;
-    adminAnalysesPage = 1;
+    adminAnalysesPage = 1; adminAnalysesSeq++;if($('admin-analysis-type'))$('admin-analysis-type').value='all';if($('admin-analysis-detail'))$('admin-analysis-detail').replaceChildren();
     setAdminTab('overview');
     if ($('admin-user-count')) $('admin-user-count').textContent = '0';
     if ($('admin-analysis-count')) $('admin-analysis-count').textContent = '0';
@@ -974,14 +1026,16 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
 
       const mBody = $('admin-model-rows');
       mBody?.replaceChildren();
-      for (const m of d.modelStats || []) {
+      const modelRows = [...(d.modelStats || [])];
+      if (!modelRows.some(m => m.model_adi.startsWith('CellViT'))) modelRows.push({model_adi:'CellViT (H&E Doku Analizi) · Henüz başarılı canlı koşu kaydı yok',cihaz:'—',calisma_sayisi:0,toplam_hucre:0,ortalama_sn:null});
+      for (const m of modelRows) {
         const tr = document.createElement('tr');
         for (const val of [
-          m.model_adi,
+          m.model_adi.startsWith('CellViT') && m.calisma_sayisi ? m.model_adi + ' · H&E Doku Analizi' : m.model_adi,
           m.cihaz,
           fmt.format(m.calisma_sayisi),
           fmt.format(m.toplam_hucre),
-          `${fmt.format(m.ortalama_sn)} sn`,
+          m.ortalama_sn == null ? '—' : `${fmt.format(m.ortalama_sn)} sn`,
         ]) {
           const td = document.createElement('td');
           td.textContent = val;

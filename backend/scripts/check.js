@@ -35,6 +35,7 @@ const migration003 = await readFile(new URL('../../database/migrations/003_singl
 const migration004 = await readFile(new URL('../../database/migrations/004_dataset_source.sql', import.meta.url), 'utf8');
 const migration005 = await readFile(new URL('../../database/migrations/005_user_avatar.sql', import.meta.url), 'utf8');
 const migration006 = await readFile(new URL('../../database/migrations/006_unique_provider_per_user.sql', import.meta.url), 'utf8');
+const migration007 = await readFile(new URL('../../database/migrations/007_he_summary.sql', import.meta.url), 'utf8');
 const seedLabs = await readFile(new URL('../../database/seed_demo_labs.sql', import.meta.url), 'utf8');
 
 try {
@@ -44,6 +45,7 @@ try {
   await pool.query(migration004);
   await pool.query(migration005);
   await pool.query(migration006);
+  await pool.query(migration007);
   await pool.query(seedLabs);
   // Test DB'ye geçici tek admin ekle (kullanıcı adı: admin, e-posta: admin@hucrelab.local, şifre: 1234)
   await pool.query(
