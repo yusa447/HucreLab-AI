@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="he-preview.css">
   <link rel="stylesheet" href="app-navy-theme.css">
   <link rel="stylesheet" href="ui-refinements.css">
+  <script src="runtime-config.js"></script>
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -118,7 +119,7 @@
         </div>
       </header>
 
-      <!-- Modernleştirilmiş Özellikler Carousel'i -->
+      <!--Modernleştirilmiş Özellikler Carousel'i modül-->
       <section id="home-carousel" class="panel home-carousel spotlight-card" aria-roledescription="carousel" aria-labelledby="features-heading">
         <div class="carousel-header">
           <div>
@@ -764,7 +765,7 @@
           <p class="eyebrow">CELLVIT (HIPT + PANNUKE) · H&amp;E DOKU ANALİZİ</p>
           <h1 id="he-title" tabindex="-1">H&amp;E Doku Analizi</h1>
           <hr class="heading-rule">
-          <p>PanNuke veya MoNuSeg örneği seçin ya da doku görüntünüzü yükleyin; yerel GPU üzerinde CellViT ile çekirdekleri analiz edin.</p>
+          <p>PanNuke veya MoNuSeg örneği seçin ya da doku görüntünüzü yükleyin; yerel GPU / CPU üzerinde CellViT ile çekirdekleri analiz edin.</p>
         </div>
         <div class="history-header-actions">
           <a class="btn-link secondary-link" href="#/veri-setleri">H&amp;E Veri Seti Kaydı</a>
@@ -815,7 +816,7 @@
           <section class="panel cells-card" aria-labelledby="he-run-heading">
             <div class="cells-card-head">
               <div>
-                <p class="eyebrow">CELLVIT GPU ÇIKARIMI</p>
+                <p class="eyebrow">CELLVIT ÇIKARIMI (GPU / CPU)</p>
                 <h2 id="he-run-heading">Analiz Kontrolleri</h2>
               </div>
             </div>
@@ -827,7 +828,7 @@
 
             <div id="he-loading" class="cells-loading" role="status" aria-live="polite" hidden>
               <div class="cells-loading-track"><div class="cells-loading-bar"></div></div>
-              <span id="he-loading-text">CellViT GPU üzerinde görüntüyü analiz ediyor…</span>
+              <span id="he-loading-text">CellViT modeli görüntüyü analiz ediyor…</span>
             </div>
             <p id="he-status" class="notice" role="status" hidden></p>
           </section>
@@ -841,9 +842,9 @@
               <dt>Model</dt>
               <dd id="he-meta-model">CellViT-256-x40-AMP (HIPT + PanNuke)</dd>
               <dt>Koşu Ortamı</dt>
-              <dd id="he-meta-env">WSL2 · RTX 3050 4 GB · batch_size=2 · AMP</dd>
+              <dd id="he-meta-env">Yerel CUDA GPU / CPU · AMP</dd>
               <dt>Kapsam</dt>
-              <dd id="he-meta-role">Canlı yerel CellViT GPU analizi</dd>
+              <dd id="he-meta-role">Canlı yerel CellViT analizi (GPU / CPU)</dd>
             </dl>
           </section>
 
@@ -1322,7 +1323,7 @@
                 </tbody>
               </table>
             </div>
-            <p class="muted">Ağırlık SHA-256 doğrulaması, batch ve tile yapılandırma ayrıntıları teknik yapılandırmada korunmaktadır. Yeni analizlerde gerçek etiket yoksa Dice veya AP hesaplanmaz. <a href="https://github.com/MouseLand/cellpose" target="_blank" rel="noopener noreferrer">Resmî Cellpose reposu ↗</a></p>
+            <p class="muted">Ağırlık SHA-256 doğrulaması, batch ve tile yapılandırma ayrıntıları teknik dokümantasyonda (<code>docs/03-model.md</code>) korunmaktadır. Yeni analizlerde gerçek etiket yoksa Dice veya AP hesaplanmaz. <a href="https://github.com/MouseLand/cellpose" target="_blank" rel="noopener noreferrer">Resmî Cellpose reposu ↗</a></p>
           </div>
           <div id="ds-cellvit-tech" class="ds-tech-body" hidden><div id="ds-he-performance-data"></div></div>
         </details></div>

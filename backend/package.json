@@ -8,8 +8,7 @@
     "start": "node --env-file=.env src/server.js",
     "dev": "node --env-file=.env --watch src/server.js",
     "db:setup": "node --env-file=.env scripts/setup-db.js",
-    "db:migrate-v1": "node --env-file=.env scripts/migrate-v1-to-v2.js",
-    "check": "node --env-file=.env scripts/check.js"
+    "check": "node --env-file=.env.test scripts/check.js"
   },
   "dependencies": { "express": "^5.1.0", "pg": "^8.16.0" }
 }

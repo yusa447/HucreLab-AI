@@ -1,0 +1,16 @@
+# Dokümantasyon
+- [ALMS-PROJE-RAPORU.html](ALMS-PROJE-RAPORU.html): A4 basılabilir Türkçe final proje raporu ve temiz ekran görüntüleri
+- [ALMS-KAYNAK-KOD-BASKI.html](ALMS-KAYNAK-KOD-BASKI.html): A4 basılabilir kategorize kaynak kod baskı dokümanı
+- [00-proje-kapsami](00-proje-kapsami.md): proje kapsamı ve kararlar
+- [01-mimari](01-mimari.md): servisler ve kullanıcı akışı
+- [02-api](02-api.md): güncel HTTP API sözleşmesi (Auth, Admin, Cells, Labs, Assistant)
+- [03-model](03-model.md): upstream CellposeDINO, SHA-256 manifest, giriş/çıktı ve VRAM sınırları
+- [04-database](04-database.md): PostgreSQL şeması, migration, export ve izole test DB
+- [05-arayuz](05-arayuz.md): ana sayfa, Aurora giriş seçenekleri, Nabız ve yeni ekranlar
+- [06-test-ve-deney](06-test-ve-deney.md): doğrulama, baseline manifest ve V2 planı
+- [07-kapsam-ve-guvenlik](07-kapsam-ve-guvenlik.md): sınırlar, kimlik doğrulama ve PII koruması
+- [08-dogrulama-raporu](08-dogrulama-raporu.md): yapılan gerçek testler ve sınırlamalar
+- [09-alms-kriterleri](09-alms-kriterleri.md): 30 ALMS ders kriterinin dosya ve satır kanıtları
+- [10-entegrasyon](10-entegrasyon.md): servisler arası bağlantılar
+- [11-veri-setleri](11-veri-setleri.md): BBBC009v1, BBBC039v1, PanNuke, MoNuSeg 2018 ve CMU-1-Small-Region veri seti notları
+- [Kurulum ve Kullanım](../README.md)

@@ -2,13 +2,14 @@
 setlocal
 chcp 65001 >nul
 cd /d "%~dp0"
-echo === HucreLab AI Servisleri ve Tunel Durduruluyor ===
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\STOP.ps1" %*
+title HücreLab AI - Durdur
+echo === HücreLab AI Servisleri Durduruluyor ===
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\STOP.ps1" %*
 if errorlevel 1 (
   echo.
   echo [HATA] Durdurma sirasinda bir sorun olustu.
-  pause
+  if "%~1"=="" pause
   exit /b 1
 )
-pause
+if "%~1"=="" pause
 exit /b 0

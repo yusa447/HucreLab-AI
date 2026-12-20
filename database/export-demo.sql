@@ -1,9 +1,9 @@
 -- HücreLab AI V2.0.1 — Anonim Demo PostgreSQL Export Dosyası
--- Canlı V2 şeması (schema.sql + migrations 002..006) ile birebir uyumludur.
+-- Canlı V2 şeması (schema.sql + migrations 002..007) ile birebir uyumludur.
 -- Gerçek kullanıcı verisi, e-posta, parola özeti, oturum, OAuth veya analiz geçmişi içermez.
 -- Yerel admin / 1234 hesabı kurulumda (SEED_DEMO_ADMIN=true ile npm run db:setup) oluşturulur.
--- Boş bir test veritabanına yüklemek için:
---   psql -h 127.0.0.1 -U hasta_sesi -d hucrelab_ai_test -v ON_ERROR_STOP=1 -f database/export-demo.sql
+-- Boş bir test veritabanına yüklemek için (PGUSER / PGPORT backend/.env içindeki değerlerdir):
+--   psql -h 127.0.0.1 -p <PGPORT> -U <PGUSER> -d hucrelab_ai_test -v ON_ERROR_STOP=1 -f database/export-demo.sql
 
 BEGIN;
 

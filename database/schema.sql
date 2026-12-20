@@ -65,8 +65,7 @@ CREATE TABLE IF NOT EXISTS bagli_hesaplar (
   kullanici_id uuid NOT NULL REFERENCES kullanicilar(id) ON DELETE CASCADE,
   eposta text,
   olusturulma_tarihi timestamptz NOT NULL DEFAULT now(),
-  UNIQUE (saglayici, saglayici_kullanici_id),
-  UNIQUE (kullanici_id, saglayici)
+  UNIQUE (saglayici, saglayici_kullanici_id)
 );
 
 CREATE INDEX IF NOT EXISTS bagli_hesaplar_kullanici_idx

@@ -590,7 +590,7 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
     }
     if (!isGoogleOAuthConfigured()) {
       return res.status(503).json({
-        error: 'Google OAuth henüz yapılandırılmadı. backend/.env içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte bağlantı kurulmaz.',
+        error: 'Google OAuth henüz yapılandırılmadı. KURULUM.md içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte bağlantı kurulmaz.',
       });
     }
     if (!loginLimiter.check(`glink:${req.user.id}`)) {
@@ -657,7 +657,7 @@ export function createAuthRoutes({ db = pool, fetcher = fetch } = {}) {
     }
     if (!isGoogleOAuthConfigured()) {
       return res.status(503).json({
-        error: 'Google ile giriş henüz yapılandırılmadı. backend/.env içindeki Google OAuth adımlarını tamamlayın.',
+        error: 'Google ile giriş henüz yapılandırılmadı. KURULUM.md içindeki Google OAuth adımlarını tamamlayın.',
       });
     }
     const now = Date.now();

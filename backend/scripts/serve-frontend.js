@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const frontendDir = path.resolve(__dirname, '../../frontend');
 const port = Number(process.env.FRONTEND_PORT || 5500);
+const backendPort = Number(process.env.BACKEND_PORT || 3000);
+const apiBase = String(process.env.API_BASE_URL || `http://127.0.0.1:${backendPort}/api`).trim().replace(/\/+$/, '');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -35,6 +37,20 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(400);
     return res.end();
   }
+  if (pathname === '/runtime-config.js') {
+    const payload = `window.__HUCRELAB_CONFIG__ = Object.freeze(${JSON.stringify({
+      apiBase,
+      backendPort,
+      frontendPort: port,
+    })});\n`;
+    res.writeHead(200, {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'X-Content-Type-Options': 'nosniff',
+      'Cache-Control': 'no-store',
+    });
+    if (req.method === 'HEAD') return res.end();
+    return res.end(payload);
+  }
   if (pathname === '/') pathname = '/index.html';
   const target = path.resolve(frontendDir, '.' + pathname);
   if (target !== frontendDir && !target.startsWith(frontendDir + path.sep)) {
@@ -62,5 +78,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(port, '127.0.0.1', () => {
-  console.log(`Hasta Sesi Frontend: http://127.0.0.1:${port}/index.html`);
+  console.log(`HücreLab AI Frontend: http://127.0.0.1:${port}/index.html`);
 });

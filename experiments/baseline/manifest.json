@@ -1,0 +1,39 @@
+{
+  "baseline_version": "1.0.0",
+  "recorded_at": "2026-12-08",
+  "model": {
+    "name": "cpdino-vitb",
+    "upstream_repo": "https://github.com/MouseLand/cellpose",
+    "weights_source": "https://huggingface.co/mouseland/cellpose-sam",
+    "weights_filename": "cpdino-vitb",
+    "weights_size_bytes": 343599997,
+    "weights_sha256": "3ED4C06A3963AB13FF377D4E2957174AAAF637434EB031AE9931FCBFAF9A217F",
+    "dinov3_repo": "https://github.com/facebookresearch/dinov3",
+    "dinov3_commit": "6876159a11b4df116f30f667f8c9888617df0751",
+    "modified_weights": false,
+    "fine_tuned": false
+  },
+  "inference_defaults": {
+    "batch_size": 1,
+    "tile_size": 384,
+    "allowed_tile_sizes": [256, 384],
+    "max_bytes": 5242880,
+    "max_pixels": 4000000
+  },
+  "verified_windows_cuda_environment": {
+    "gpu_name": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_total_mib": 4096,
+    "nvidia_driver": "591.86",
+    "python": "3.11.9",
+    "torch": "2.11.0+cu128",
+    "torchvision": "0.26.0+cu128",
+    "cellpose": "4.2.1.1",
+    "numpy": "2.4.6",
+    "pillow": "13.0.0"
+  },
+  "license_notes": {
+    "cellpose_code": "BSD-3-Clause",
+    "dinov3_code": "Meta DINOv3 License (see pinned commit LICENSE.md)",
+    "training_data_and_samples": "CC BY-NC (non-commercial research/education)"
+  }
+}

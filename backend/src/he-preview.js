@@ -1,7 +1,7 @@
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
@@ -14,47 +14,40 @@ const DEFAULT_HE_PANNUKE_DIR = path.resolve(PROJECT_ROOT, '.local', 'he-datasets
 const DEFAULT_HE_MONUSEG_DIR = path.resolve(PROJECT_ROOT, '.local', 'he-datasets', 'monuseg');
 const DEFAULT_CELLVIT_CACHE_DIR = path.resolve(PROJECT_ROOT, '.local', 'models', 'cellvit');
 const DEFAULT_CACHE_DIR = path.resolve(PROJECT_ROOT, '.local', 'he-preview');
-const RECORDED_PANNUKE_PILOT_DIR = path.resolve(PROJECT_ROOT, 'experiments', 'evaluation', 'pannuke-pilot');
-const SERVICES_CONFIG_PATH = path.resolve(PROJECT_ROOT, '.local', 'services.config.json');
-
-let cachedAutoWslPython = null;
-function resolveWslPython(explicitPath = '') {
-  if (explicitPath && String(explicitPath).trim()) return String(explicitPath).trim();
-  if (process.env.HE_WSL_PYTHON && process.env.HE_WSL_PYTHON.trim()) return process.env.HE_WSL_PYTHON.trim();
-  try {
-    if (fs.existsSync(SERVICES_CONFIG_PATH)) {
-      const cfg = JSON.parse(fs.readFileSync(SERVICES_CONFIG_PATH, 'utf8').replace(/^\uFEFF/, ''));
-      if (typeof cfg.heWslPython === 'string' && cfg.heWslPython.trim()) {
-        return cfg.heWslPython.trim();
-      }
-    }
-  } catch {
-    // Dinamik WSL aramasına devam edilir.
-  }
-  if (cachedAutoWslPython !== null) return cachedAutoWslPython;
-  try {
-    const found = execFileSync(
-      'wsl',
-      ['-e', 'bash', '-lc', 'if [ -x "$HOME/.venvs/hucrelab-cellvit/bin/python" ]; then printf "%s" "$HOME/.venvs/hucrelab-cellvit/bin/python"; else command -v python3 || true; fi'],
-      { encoding: 'utf8', timeout: 10000, windowsHide: true }
-    ).trim();
-    cachedAutoWslPython = found || 'python3';
-  } catch {
-    cachedAutoWslPython = 'python3';
-  }
-  return cachedAutoWslPython;
-}
+const SERVICES_CFG_PATH = path.resolve(PROJECT_ROOT, '.local', 'services.config.json');
 const PATCH_WORKER_SCRIPT = path.resolve(PROJECT_ROOT, 'backend', 'scripts', 'run-cellvit-patch.py');
+const VALIDATE_UPLOAD_SCRIPT = path.resolve(PROJECT_ROOT, 'backend', 'scripts', 'validate-he-upload.py');
 const PREPARED_PNG_NAME = 'cmu-1-small-region-orig.png';
 const PREPARE_COMMAND = 'python backend/scripts/convert-svs-preview.py';
 const SAFE_PANNUKE_ID_RE = /^fold[1-3]_\d{5}$/;
 const SAFE_SAMPLE_ID_RE = /^(?:fold[1-3]_\d{5}|monuseg_[A-Za-z0-9_-]+)$/;
 
-function toWslPath(winPath) {
-  const resolved = path.resolve(winPath);
-  const m = resolved.match(/^([A-Za-z]):[\\/](.*)$/);
-  if (!m) return resolved.replace(/\\/g, '/');
-  return `/mnt/${m[1].toLowerCase()}/${m[2].replace(/\\/g, '/')}`;
+function resolveHePython() {
+  if (process.env.HE_PYTHON_EXE && fs.existsSync(process.env.HE_PYTHON_EXE)) {
+    return process.env.HE_PYTHON_EXE;
+  }
+  try {
+    if (fs.existsSync(SERVICES_CFG_PATH)) {
+      const cfg = JSON.parse(fs.readFileSync(SERVICES_CFG_PATH, 'utf8'));
+      if (typeof cfg.aiPythonExe === 'string' && cfg.aiPythonExe.trim()) {
+        const candidate = path.isAbsolute(cfg.aiPythonExe)
+          ? cfg.aiPythonExe
+          : path.resolve(PROJECT_ROOT, cfg.aiPythonExe);
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  } catch {}
+  const candidates = [
+    path.resolve(PROJECT_ROOT, 'ai_service', '.venv-cuda', 'Scripts', 'python.exe'),
+    path.resolve(PROJECT_ROOT, 'ai_service', '.venv-cpu', 'Scripts', 'python.exe'),
+    path.resolve(PROJECT_ROOT, 'ai_service', '.venv', 'Scripts', 'python.exe'),
+    path.resolve(PROJECT_ROOT, 'ai_service', '.venv-cuda', 'bin', 'python'),
+    path.resolve(PROJECT_ROOT, 'ai_service', '.venv-cpu', 'bin', 'python'),
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return process.platform === 'win32' ? 'python' : 'python3';
 }
 
 const SAMPLE_ID = 'CMU-1-Small-Region';
@@ -254,7 +247,7 @@ export function parseGeoJsonSummary(geojsonData) {
 
 function parseLogMetadata(logPath) {
   const defaults = {
-    environment: 'WSL2 · RTX 3050 4 GB',
+    environment: 'Yerel CellViT önizleme',
     model: 'HIPT',
     taxonomy: 'PanNuke',
     weights_file: 'CellViT-256-x40-AMP.pth',
@@ -310,7 +303,7 @@ export function createHePreviewRoutes({
   pannukeDir = process.env.HE_PANNUKE_DIR || DEFAULT_HE_PANNUKE_DIR,
   monusegDir = process.env.HE_MONUSEG_DIR || DEFAULT_HE_MONUSEG_DIR,
   cellvitCacheDir = process.env.HE_CELLVIT_CACHE_DIR || DEFAULT_CELLVIT_CACHE_DIR,
-  wslPython = '',
+  pythonExe = null,
   cacheDir = process.env.HE_PREVIEW_CACHE_DIR || DEFAULT_CACHE_DIR,
   requireAuthMiddleware = null,
   db = null,
@@ -321,8 +314,24 @@ export function createHePreviewRoutes({
   const monusegRoot = path.resolve(monusegDir);
   const cellvitCacheRoot = path.resolve(cellvitCacheDir);
   const cacheRoot = path.resolve(cacheDir);
+  const uploadsRoot = path.resolve(cacheRoot, 'uploads');
+  try {
+    if (fs.existsSync(uploadsRoot)) {
+      for (const entry of fs.readdirSync(uploadsRoot)) {
+        if (entry.startsWith('job-')) {
+          const orphan = path.resolve(uploadsRoot, entry);
+          if (path.dirname(orphan) === uploadsRoot) {
+            fs.rmSync(orphan, { recursive: true, force: true, maxRetries: 2, retryDelay: 30 });
+          }
+        }
+      }
+    }
+  } catch {}
+  const getPython = () => pythonExe || resolveHePython();
   async function saveLiveRun(req, result) {
-    if (result.run_mode !== 'live-gpu' || !String(result.cuda_device).startsWith('cuda') || !Number.isFinite(result.inference_seconds)) throw new Error('Invalid live result');
+    const validGpu = result.run_mode === 'live-gpu' && String(result.cuda_device).startsWith('cuda');
+    const validCpu = result.run_mode === 'live-cpu' && String(result.cuda_device) === 'cpu';
+    if ((!validGpu && !validCpu) || !Number.isFinite(result.inference_seconds)) throw new Error('Invalid live result');
     let saved;
     try { saved = await db.query(
       `INSERT INTO hucre_analizleri (kullanici_id, model_adi, cihaz, hucre_sayisi, genislik, yukseklik, cikarim_suresi_sn, on_plan_yuzdesi, veri_seti_kodu, ornek_kimligi, he_ozeti)
@@ -347,14 +356,8 @@ export function createHePreviewRoutes({
     if (!['pannuke', 'monuseg'].includes(datasetId)) return null;
     const datasetRoot = datasetId === 'monuseg' ? monusegRoot : pannukeRoot;
     const manifestPath = path.join(datasetRoot, 'manifest.json');
-    const localCsv = path.join(datasetRoot, 'cikti-teknik-test', 'per_image_metrics.csv');
-    const localSummary = path.join(datasetRoot, 'cikti-teknik-test', 'evaluation_summary.json');
-    const metricsCsvPath = datasetId === 'pannuke'
-      ? (isReadableNonEmptyFile(localCsv) ? localCsv : path.join(RECORDED_PANNUKE_PILOT_DIR, 'per_image_metrics.csv'))
-      : localCsv;
-    const summaryJsonPath = datasetId === 'pannuke'
-      ? (isReadableNonEmptyFile(localSummary) ? localSummary : path.join(RECORDED_PANNUKE_PILOT_DIR, 'evaluation_summary.json'))
-      : localSummary;
+    const metricsCsvPath = path.join(datasetRoot, 'cikti-teknik-test', 'per_image_metrics.csv');
+    const summaryJsonPath = path.join(datasetRoot, 'cikti-teknik-test', 'evaluation_summary.json');
     if (!isReadableNonEmptyFile(manifestPath)) {
       return null;
     }
@@ -472,24 +475,41 @@ export function createHePreviewRoutes({
 
   router.get('/metadata', guard, (_req, res) => {
     const { svsPath, geojsonPath, refPngPath, logPath, origPngPath } = resolveArtifacts();
-    if (!fs.existsSync(svsPath) || !fs.existsSync(geojsonPath)) {
+    const hasOriginalPng = isReadableNonEmptyFile(origPngPath);
+    const hasSvs = isReadableNonEmptyFile(svsPath);
+    const hasGeoJson = isReadableNonEmptyFile(geojsonPath);
+    if (!hasOriginalPng && !hasSvs) {
       return res.status(404).json({
-        error: 'CMU-1-Small-Region yerel önizleme dosyaları (.local/he-datasets/cmu) mevcut değil.',
+        error: 'Yerel H&E önizleme dosyaları (.local/he-datasets/cmu veya .local/he-preview) bulunamadı. Canlı yama analizi için PanNuke, MoNuSeg 2018 veya kişisel 256×256 yükleme kullanabilirsiniz.',
       });
     }
 
-    let geo;
-    try {
-      geo = loadGeoJson(geojsonPath);
-    } catch {
-      return res.status(422).json({ error: GEOJSON_INVALID_MSG });
+    let geo = null;
+    if (hasGeoJson) {
+      try {
+        geo = loadGeoJson(geojsonPath);
+      } catch {
+        return res.status(422).json({ error: GEOJSON_INVALID_MSG });
+      }
     }
-    const hasOriginalPng = isReadableNonEmptyFile(origPngPath);
     const hasReferencePng = isReadableNonEmptyFile(refPngPath);
     const dims = (hasOriginalPng ? readPngDimensions(origPngPath) : null)
       || (hasReferencePng ? readPngDimensions(refPngPath) : null);
 
-    const logMeta = parseLogMetadata(logPath);
+    const logMeta = hasGeoJson ? parseLogMetadata(logPath) : {
+      environment: 'Orijinal kesit önizlemesi (tam kesit GeoJSON yok)',
+      model: '—',
+      taxonomy: '—',
+      weights_file: null,
+      batch_size: null,
+      amp: false,
+      detected_cells_in_log: null,
+      gpu_memory_gb: null,
+    };
+
+    const segmentationNote = hasGeoJson
+      ? null
+      : 'Bu kurulumda CMU-1-Small-Region için önceden hesaplanmış tam kesit GeoJSON kontur dosyası bulunmamaktadır. Yalnızca orijinal H&E doku kesiti önizlenmektedir; sahte kontur veya tahmin üretilmez. Canlı çekirdek segmentasyonu için PanNuke, MoNuSeg 2018 veya 256×256 kişisel görüntü yükleyebilirsiniz.';
 
     res.set('Cache-Control', 'no-store');
     return res.json({
@@ -499,20 +519,24 @@ export function createHePreviewRoutes({
         sample_role: 'etiketsiz teknik demo',
         source_mode: 'local-read-only',
         live_inference: false,
+        has_geojson: hasGeoJson,
+        segmentation_status: hasGeoJson ? 'precomputed' : 'missing',
+        segmentation_note: segmentationNote,
         width: dims?.width || 2220,
         height: dims?.height || 2967,
         has_original_png: hasOriginalPng,
         has_reference_png: hasReferencePng,
         prepare_command: PREPARE_COMMAND,
         run: logMeta,
-        summary: geo.summary,
+        summary: geo ? geo.summary : null,
         urls: {
-          original_image: '/api/he-preview/original.png',
-          geojson: '/api/he-preview/geojson',
+          original_image: hasOriginalPng ? '/api/he-preview/original.png' : null,
+          geojson: hasGeoJson ? '/api/he-preview/geojson' : null,
           reference_image: hasReferencePng ? '/api/he-preview/reference.png' : null,
         },
-        disclaimer:
-          'Araştırma amaçlı model çıktısıdır. Hazır CellViT (HIPT + PanNuke) çıktısının yerel salt-okunur önizlemesidir; canlı çıkarım yapmaz ve tıbbi teşhis sağlamaz.',
+        disclaimer: hasGeoJson
+          ? 'Araştırma amaçlı model çıktısıdır. Hazır CellViT (HIPT + PanNuke) çıktısının yerel salt-okunur önizlemesidir; canlı çıkarım yapmaz ve tıbbi teşhis sağlamaz.'
+          : 'Araştırma amaçlı teknik demo görüntüsüdür. Tam kesit segmentasyonu bu kurulumda mevcut değildir; yalnızca orijinal H&E kesit önizlenir ve tıbbi teşhis sağlamaz.',
       },
     });
   });
@@ -563,19 +587,49 @@ export function createHePreviewRoutes({
     const mn = loadPanNukeCatalog('monuseg');
     const cmu = resolveArtifacts();
     const count = c => c?.samples.length || 0;
+    const pnCount = count(pn);
+    const mnCount = count(mn);
+    const cmuReady = isReadableNonEmptyFile(cmu.origPngPath);
+    const cmuGeoReady = isReadableNonEmptyFile(cmu.geojsonPath);
     return res.json({ data: [
-      { id: 'pannuke', name: 'PanNuke', count: count(pn), label_type: 'Çekirdek kimlik maskesi + 5 sınıf maskesi',
+      { id: 'pannuke', name: 'PanNuke', count: pnCount, label_type: 'Çekirdek kimlik maskesi + 5 sınıf maskesi',
         cover: pn?.samples[0]?.urls.image || null, official_source: 'https://warwick.ac.uk/fac/cross_fac/tia/data/pannuke/',
         download_source: 'https://huggingface.co/datasets/csmp-hub/pannuke', license: 'CC BY-NC-SA 4.0',
-        note: 'Hazır modelin eğitim kapsamı doğrulanmadı; bağımsız test iddiası yok. Kayıtlı pilot yalnızca özgün 10 örneğe aittir.' },
-      { id: 'cmu', name: 'CMU-1-Small-Region', count: isReadableNonEmptyFile(cmu.origPngPath) ? 1 : 0,
-        label_type: 'Yer gerçeği etiketi yok · teknik demo', cover: isReadableNonEmptyFile(cmu.origPngPath) ? '/api/he-preview/original.png' : null,
+        note: pnCount > 0
+          ? 'Hazır modelin eğitim kapsamı doğrulanmadı; bağımsız test iddiası yok. Kayıtlı pilot yalnızca özgün 10 örneğe aittir.'
+          : 'Yerel PanNuke örnekleri henüz hazırlanmadı (KURULUM.bat ile indirilebilir).' },
+      { id: 'cmu', name: 'CMU-1-Small-Region', count: cmuReady ? 1 : 0,
+        label_type: 'Yer gerçeği etiketi yok · teknik demo', cover: cmuReady ? '/api/he-preview/original.png' : null,
         official_source: 'https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/', license: 'OpenSlide test arşivi',
-        note: 'Kayıtlı CellViT konturları referans etiket değildir; doğruluk hesaplanmaz.' },
-      { id: 'monuseg', name: 'MoNuSeg 2018', count: count(mn), label_type: 'XML çekirdek konturları → kimlik maskesi · sınıf etiketi yok',
+        note: !cmuReady
+          ? 'Yerel CMU-1-Small-Region dosyası hazır değil (indirme sunucusuna ulaşılamadı).'
+          : cmuGeoReady
+            ? 'Kayıtlı CellViT konturları referans etiket değildir; doğruluk hesaplanmaz.'
+            : 'Orijinal CMU-1-Small-Region kesit önizlemesi hazır; önceden hesaplanmış tam kesit GeoJSON dosyası bu kurulumda bulunmadığından canlı yama analizi için PanNuke, MoNuSeg veya kişisel 256×256 yükleme kullanılır.' },
+      { id: 'monuseg', name: 'MoNuSeg 2018', count: mnCount, label_type: 'XML çekirdek konturları → kimlik maskesi · sınıf etiketi yok',
         cover: mn?.samples[0]?.urls.image || null, official_source: 'https://monuseg.grand-challenge.org/Data/',
-        license: 'CC BY-NC-SA 4.0', note: 'Resmî eğitim paketinden aynı koordinatlarla kesilmiş yamalar; yalnızca tespit/segmentasyon karşılaştırması.' },
+        license: 'CC BY-NC-SA 4.0',
+        note: mnCount > 0
+          ? 'Resmî eğitim paketinden aynı koordinatlarla kesilmiş yamalar; yalnızca tespit/segmentasyon karşılaştırması.'
+          : 'Yerel MoNuSeg 2018 örnekleri henüz hazırlanmadı (KURULUM.bat ile indirilebilir).' },
     ] });
+  });
+
+  router.get('/status', guard, (_req, res) => {
+    const modelPath = path.join(cellvitCacheRoot, 'CellViT-256-x40-AMP.pth');
+    const pn = loadPanNukeCatalog('pannuke');
+    const mn = loadPanNukeCatalog('monuseg');
+    const cmu = resolveArtifacts();
+    return res.json({
+      data: {
+        weights_ready: isReadableNonEmptyFile(modelPath),
+        weights_file: 'CellViT-256-x40-AMP.pth',
+        pannuke_count: pn?.samples.length || 0,
+        monuseg_count: mn?.samples.length || 0,
+        cmu_preview_ready: isReadableNonEmptyFile(cmu.origPngPath),
+        busy: activeGpuInference,
+      },
+    });
   });
 
   // Yerel H&E katalogları; eski pilot metrikleri yalnızca özgün 10 örneğe aittir.
@@ -584,11 +638,11 @@ export function createHePreviewRoutes({
     try {
       catalog = loadPanNukeCatalog(req.params.datasetId);
     } catch {
-      return res.status(500).json({ error: 'PanNuke teknik pilot dosyaları okunamadı.' });
+      return res.status(500).json({ error: 'H&E veri seti dosyaları okunamadı.' });
     }
     if (!catalog || !catalog.samples.length) {
       return res.status(404).json({
-        error: `Yerel ${req.params.datasetId} veri seti (.local/he-datasets/${req.params.datasetId}) henüz hazırlanmamış. KURULUM.bat çalıştırın.`,
+        error: 'Yerel H&E demo veri seti (.local/he-datasets) bulunamadı. KURULUM.bat dosyasını çalıştırarak demo görüntülerini hazırlayın.',
       });
     }
     const tissues = [...new Set(catalog.samples.map(s => s.tissue))].sort();
@@ -702,83 +756,86 @@ export function createHePreviewRoutes({
       const input = path.join(tempDir, 'input.bin');
       const normalized = path.join(tempDir, 'samples', sampleId, 'image.png');
       fs.writeFileSync(input, req.body);
-      const activeWslPython = resolveWslPython(wslPython);
+      const pyExe = getPython();
       try {
-        await execFileAsync('wsl', ['-e', activeWslPython, toWslPath(path.resolve(PROJECT_ROOT, 'backend/scripts/validate-he-upload.py')), toWslPath(input), toWslPath(normalized)], { timeout: 30000, maxBuffer: 16384, windowsHide: true });
+        await execFileAsync(pyExe, [VALIDATE_UPLOAD_SCRIPT, input, normalized], { timeout: 30000, maxBuffer: 16384, windowsHide: true });
       } catch (error) {
         let message = 'Dosya doğrulanamadı; PNG/JPEG/WEBP, tek kare, 256×256 piksel ve en fazla 5 MB kullanın.';
         try { message = JSON.parse(error.stdout).error || message; } catch {}
         return res.status(error.code === 2 ? 400 : 503).json({ error: message });
       }
-      console.log(`[H&E CellViT] ${new Date().toISOString()} Canlı GPU çıkarımı başlatıldı: sample=${sampleId} source=upload`);
-      const { stdout } = await execFileAsync('wsl', ['-e', activeWslPython, toWslPath(PATCH_WORKER_SCRIPT), sampleId, toWslPath(tempDir), toWslPath(cellvitCacheRoot), 'upload'], { timeout: 120000, maxBuffer: 16 * 1024 * 1024, windowsHide: true });
+      const workerEnv = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CELLVIT_DEVICE: process.env.CELLVIT_DEVICE || 'auto', CELLVIT_CACHE: cellvitCacheRoot };
+      console.log(`[H&E CellViT] ${new Date().toISOString()} Canlı çıkarım başlatıldı: sample=${sampleId} source=upload`);
+      const { stdout } = await execFileAsync(pyExe, [PATCH_WORKER_SCRIPT, sampleId, tempDir, cellvitCacheRoot, 'upload'], { timeout: 180000, maxBuffer: 16 * 1024 * 1024, windowsHide: true, env: workerEnv });
       const match = stdout.match(/___CELLVIT_JSON_START___([\s\S]*?)___CELLVIT_JSON_END___/);
       if (!match) throw new Error('Invalid worker output');
       const parsed = JSON.parse(match[1]);
       parseGeoJsonSummary(parsed.prediction_features);
-      console.log(`[H&E CellViT] ${new Date().toISOString()} Tamamlandı: sample=${sampleId} device=${parsed.cuda_device} classified=${parsed.classified_total}`);
+      console.log(`[H&E CellViT] ${new Date().toISOString()} Tamamlandı: sample=${sampleId} mode=${parsed.run_mode} device=${parsed.cuda_device} classified=${parsed.classified_total}`);
       const usage = await saveLiveRun(req, parsed);
+      const origPngBase64 = fs.readFileSync(normalized).toString('base64');
       res.set('Cache-Control', 'no-store');
-      return res.json({ data: { ...parsed, usage, original_png_base64: fs.readFileSync(normalized).toString('base64'),
+      if (tempDir && path.dirname(path.resolve(tempDir)) === uploadsRoot) {
+        try { fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 }); } catch {}
+      }
+      return res.json({ data: { ...parsed, usage, original_png_base64: origPngBase64,
         data_source: 'Kişisel doku görüntüsü · yerel geçici yükleme', tissue: 'Kullanıcı görüntüsü', pilot_summary: null } });
     } catch {
-      return res.status(503).json({ error: 'CellViT yerel GPU çıkarımı tamamlanamadı.' });
+      return res.status(503).json({ error: 'CellViT yerel çıkarımı tamamlanamadı. Model ağırlıklarının (.local/models/cellvit) ve Python ortamının hazır olduğundan emin olun.' });
     } finally {
       try {
-        if (tempDir && path.dirname(path.resolve(tempDir)) === uploadsRoot) fs.rmSync(tempDir, { recursive: true, force: true });
+        if (tempDir && path.dirname(path.resolve(tempDir)) === uploadsRoot) fs.rmSync(tempDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
       } finally { activeGpuInference = false; }
     }
   });
 
-  // Gerçek WSL2 CellViT GPU yama çıkarımı (tek aktif GPU kilidiyle)
+  // Gerçek yerel CellViT (CUDA veya CPU) yama çıkarımı (tek aktif kilit ile)
   router.post('/:datasetId/analyze', guard, liveGuard, (req, res) => {
     const sampleId = String(req.body?.sampleId || '').trim();
     if (!SAFE_SAMPLE_ID_RE.test(sampleId)) {
-      return res.status(400).json({ error: `Geçersiz PanNuke örnek kimliği (${sampleId || 'boş'}).` });
+      return res.status(400).json({ error: `Geçersiz örnek kimliği (${sampleId || 'boş'}).` });
     }
     let catalog;
     try {
       catalog = loadPanNukeCatalog(req.params.datasetId);
     } catch {
-      return res.status(500).json({ error: `PanNuke örneği (${sampleId}) için katalog okunamadı.` });
+      return res.status(500).json({ error: `Örnek (${sampleId}) için katalog okunamadı.` });
     }
     if (!catalog || !catalog.allowedIds.has(sampleId)) {
-      return res.status(404).json({ error: `PanNuke örneği (${sampleId}) bulunamadı; analiz başlatılamadı.` });
+      return res.status(404).json({ error: `Örnek (${sampleId}) bulunamadı; analiz başlatılamadı.` });
     }
     const imgPath = path.join(catalog.root, 'samples', sampleId, 'image.png');
     if (!isReadableNonEmptyFile(imgPath)) {
       return res.status(404).json({
-        error: `PanNuke örneği (${sampleId}) için görüntü dosyası bulunamadı; analiz başlatılamadı.`,
+        error: `Örnek (${sampleId}) için görüntü dosyası bulunamadı; analiz başlatılamadı.`,
       });
     }
     if (activeGpuInference) {
       return res.status(429).json({
-        error: 'Zaten devam eden bir CellViT GPU analizi var. Lütfen tamamlanmasını bekleyin.',
+        error: 'Zaten devam eden bir CellViT analizi var. Lütfen tamamlanmasını bekleyin.',
       });
     }
 
     activeGpuInference = true;
-    const wslScript = toWslPath(PATCH_WORKER_SCRIPT);
-    const wslPannuke = toWslPath(catalog.root);
-    const wslCache = toWslPath(cellvitCacheRoot);
-    console.log(`[H&E CellViT] ${new Date().toISOString()} Canlı GPU çıkarımı başlatıldı: sample=${sampleId}`);
+    const pyExe = getPython();
+    const workerEnv = { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8', CELLVIT_DEVICE: process.env.CELLVIT_DEVICE || 'auto', CELLVIT_CACHE: cellvitCacheRoot };
+    console.log(`[H&E CellViT] ${new Date().toISOString()} Canlı çıkarım başlatıldı: sample=${sampleId}`);
 
-    const activeWslPython = resolveWslPython(wslPython);
     execFile(
-      'wsl',
-      ['-e', activeWslPython, wslScript, sampleId, wslPannuke, wslCache, req.params.datasetId],
-      { timeout: 120000, maxBuffer: 16 * 1024 * 1024, windowsHide: true },
+      pyExe,
+      [PATCH_WORKER_SCRIPT, sampleId, catalog.root, cellvitCacheRoot, req.params.datasetId],
+      { timeout: 180000, maxBuffer: 16 * 1024 * 1024, windowsHide: true, env: workerEnv },
       async (err, stdout, stderr) => {
         activeGpuInference = false;
         if (err) {
-          const detail = String(stderr || stdout || err.message || 'Bilinmeyen WSL/CellViT hatası')
+          const detail = String(stderr || stdout || err.message || 'Bilinmeyen CellViT hatası')
             .trim()
             .split(/\r?\n/)
             .slice(-4)
             .join(' | ');
           console.error(`[H&E CellViT] Çıkarım başarısız: sample=${sampleId} -> ${detail}`);
           return res.status(503).json({
-            error: `CellViT GPU çıkarımı başarısız (${sampleId}): ${detail}`,
+            error: `CellViT çıkarımı tamamlanamadı (${sampleId}). Model ağırlıklarının (.local/models/cellvit) ve Python ortamının hazır olduğundan emin olun.`,
           });
         }
 

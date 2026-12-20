@@ -20,8 +20,8 @@ try {
     await client.query(await readFile(new URL(rel, import.meta.url), 'utf8'));
   }
 
-  // Yalnızca açıkça etkinleştirilen yerel ders/demo ortamında (production dışında) tek admin/1234 hesabı sağlanır.
-  if (process.env.SEED_DEMO_ADMIN === 'true' && process.env.NODE_ENV !== 'production') {
+  // Yalnızca açıkça etkinleştirilen yerel ders/demo ortamında (PUBLIC_MODE ve production dışında) tek admin/1234 hesabı sağlanır.
+  if (process.env.PUBLIC_MODE !== 'true' && process.env.SEED_DEMO_ADMIN === 'true' && process.env.NODE_ENV !== 'production') {
     const adminUser = (process.env.DEMO_ADMIN_USERNAME || 'admin').trim().toLowerCase();
     const adminEmail = (process.env.DEMO_ADMIN_EMAIL || 'admin@hucrelab.local').trim().toLowerCase();
     const adminPassword = process.env.DEMO_ADMIN_PASSWORD || '1234';

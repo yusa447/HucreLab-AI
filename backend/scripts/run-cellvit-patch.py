@@ -1,16 +1,26 @@
+"""Dogrudan Windows/Python uzerinde CellViT-256-x40-AMP (HIPT + PanNuke) yama cikarimi.
+
+Model mimarisi (CellViT256), agirlik dosyasi (CellViT-256-x40-AMP.pth),
+on-isleme (ToTensor + Normalize), forward ve calculate_instance_map
+son-isleme algoritmasi resmi cellvit==1.0.9 paketiyle birebir aynidir.
+"""
+import hashlib
 import json
 import os
 import sys
-import tempfile
 import time
 from pathlib import Path
 
-import cv2
 import numpy as np
 import torch
 from PIL import Image
 from scipy.optimize import linear_sum_assignment
 from skimage.measure import find_contours
+from torchvision import transforms as T
+
+EXPECTED_MODEL_FILENAME = "CellViT-256-x40-AMP.pth"
+EXPECTED_MODEL_SHA256 = "C58D356C92D3FD217586E387D294DDF2CC95DE1EE4FFBD5CDBDCBD4BD6970238"
+EXPECTED_MODEL_SIZE = 187226632
 
 CLASS_INFO = {
     1: ("Neoplastic", [255, 0, 0]),
@@ -22,6 +32,14 @@ CLASS_INFO = {
 CANONICAL_CLASSES = ["Neoplastic", "Inflammatory", "Connective", "Dead", "Epithelial"]
 
 
+def file_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest().upper()
+
+
 def extract_class_polygons(inst_map: np.ndarray, id_to_class: dict[int, int], class_info=None):
     class_info = CLASS_INFO if class_info is None else class_info
     by_class: dict[int, list] = {}
@@ -30,8 +48,6 @@ def extract_class_polygons(inst_map: np.ndarray, id_to_class: dict[int, int], cl
         if cls_id not in class_info:
             continue
         mask = (inst_map == uid).astype(np.uint8)
-        # Pixel-boundary contours also represent one-pixel/edge-clipped nuclei
-        # with a nonzero polygon area (OpenCV center lines can be degenerate).
         contours = find_contours(np.pad(mask, 1), 0.5)
         if not contours:
             continue
@@ -88,7 +104,11 @@ def compute_reference_metrics(ref_inst: np.ndarray, ref_type: np.ndarray, pred_i
     tp = len(matches)
     fp = n_pred - tp
     fn = n_ref - tp
-    correct = sum(1 for rid, pid, _ in matches if ref_id_to_cls.get(rid, 0) == pred_id_to_cls.get(pid, 0) and ref_id_to_cls.get(rid, 0) in CLASS_INFO)
+    correct = sum(
+        1 for rid, pid, _ in matches
+        if ref_id_to_cls.get(rid, 0) == pred_id_to_cls.get(pid, 0)
+        and ref_id_to_cls.get(rid, 0) in CLASS_INFO
+    )
     mean_iou = round(float(np.mean([m[2] for m in matches])), 6) if matches else None
 
     ref_fg, pred_fg = ref_inst > 0, pred_inst > 0
@@ -113,77 +133,136 @@ def compute_reference_metrics(ref_inst: np.ndarray, ref_type: np.ndarray, pred_i
     }, ref_id_to_cls
 
 
+def select_device() -> tuple[torch.device, bool]:
+    requested = os.getenv("CELLVIT_DEVICE", "auto").strip().lower()
+    if requested not in ("auto", "cuda", "cpu"):
+        raise RuntimeError("CELLVIT_DEVICE degeri auto, cuda veya cpu olmalidir.")
+    cuda_ok = False
+    try:
+        cuda_ok = bool(torch.cuda.is_available())
+    except Exception:
+        cuda_ok = False
+    if requested == "cuda":
+        if not cuda_ok:
+            raise RuntimeError("CUDA istendi ancak bu bilgisayarda CUDA kullanilamiyor.")
+        return torch.device("cuda:0"), True
+    if requested == "cpu":
+        torch.set_num_threads(min(4, os.cpu_count() or 1))
+        return torch.device("cpu"), False
+    if cuda_ok:
+        return torch.device("cuda:0"), True
+    torch.set_num_threads(min(4, os.cpu_count() or 1))
+    return torch.device("cpu"), False
+
+
+def load_cellvit_model(cache_dir: Path, device: torch.device):
+    from cellvit.models.cell_segmentation.cellvit_256 import CellViT256
+    from cellvit.utils.tools import unflatten_dict
+
+    model_path = cache_dir / EXPECTED_MODEL_FILENAME
+    if not model_path.is_file():
+        raise RuntimeError(
+            f"CellViT model agirligi bulunamadi: {model_path}. "
+            "Lutfen KURULUM.bat veya 'python scripts/setup-models.py --only cellvit' calistirin."
+        )
+    actual_size = model_path.stat().st_size
+    if actual_size != EXPECTED_MODEL_SIZE:
+        raise RuntimeError(
+            f"CellViT model agirlik boyutu gecersiz (beklenen {EXPECTED_MODEL_SIZE}, gercek {actual_size})."
+        )
+    verify_hash = os.getenv("CELLVIT_VERIFY_SHA256", "1") != "0"
+    if verify_hash:
+        digest = file_sha256(model_path)
+        if digest != EXPECTED_MODEL_SHA256:
+            raise RuntimeError("CellViT model agirlik SHA-256 dogrulamasi basarisiz.")
+
+    checkpoint = torch.load(model_path, map_location="cpu", weights_only=False)
+    if checkpoint.get("arch") != "CellViT256":
+        raise RuntimeError(f"Beklenmeyen CellViT mimarisi: {checkpoint.get('arch')}")
+
+    run_conf = unflatten_dict(checkpoint["config"], ".")
+    model = CellViT256(
+        model256_path=None,
+        num_nuclei_classes=run_conf["data"]["num_nuclei_classes"],
+        num_tissue_classes=run_conf["data"]["num_tissue_classes"],
+        regression_loss=run_conf["model"].get("regression_loss", False),
+    )
+    model.load_state_dict(checkpoint["model_state_dict"])
+    model.eval()
+    model.to(device)
+
+    transform_settings = run_conf.get("transformations", {})
+    if "normalize" in transform_settings:
+        mean = transform_settings["normalize"].get("mean", (0.5, 0.5, 0.5))
+        std = transform_settings["normalize"].get("std", (0.5, 0.5, 0.5))
+    else:
+        mean = (0.5, 0.5, 0.5)
+        std = (0.5, 0.5, 0.5)
+    inference_transforms = T.Compose([T.ToTensor(), T.Normalize(mean=mean, std=std)])
+    return model, inference_transforms
+
+
 def main() -> int:
     if len(sys.argv) not in (4, 5):
-        sys.stderr.write("Usage: run-cellvit-patch.py <sample_id> <pannuke_dir> <cache_dir>\n")
+        sys.stderr.write("Usage: run-cellvit-patch.py <sample_id> <dataset_dir> <cache_dir> [dataset_id]\n")
         return 2
 
     sample_id = sys.argv[1].strip()
-    dataset_id = sys.argv[4] if len(sys.argv) == 5 else 'pannuke'
-    if dataset_id not in ('pannuke', 'monuseg', 'upload'):
-        raise ValueError('Unsupported dataset')
-    pannuke_dir = Path(sys.argv[2])
+    dataset_id = sys.argv[4] if len(sys.argv) == 5 else "pannuke"
+    if dataset_id not in ("pannuke", "monuseg", "upload"):
+        raise ValueError("Unsupported dataset")
+    dataset_dir = Path(sys.argv[2])
     cache_dir = Path(sys.argv[3])
 
-    img_path = pannuke_dir / "samples" / sample_id / "image.png"
-    ref_inst_path = pannuke_dir / "samples" / sample_id / "inst_mask.png"
-    ref_type_path = pannuke_dir / "samples" / sample_id / "type_mask.png"
+    img_path = dataset_dir / "samples" / sample_id / "image.png"
+    ref_inst_path = dataset_dir / "samples" / sample_id / "inst_mask.png"
+    ref_type_path = dataset_dir / "samples" / sample_id / "type_mask.png"
 
     if not img_path.is_file():
-        sys.stderr.write(f"PanNuke örneği ({sample_id}) için görüntü dosyası bulunamadı: {img_path}\n")
+        sys.stderr.write(f"Ornek ({sample_id}) icin goruntu dosyasi bulunamadi: {img_path}\n")
         return 1
 
     os.environ["CELLVIT_CACHE"] = str(cache_dir)
-    weights_file = cache_dir / "CellViT-256-x40-AMP.pth"
-    if not weights_file.is_file() or weights_file.stat().st_size == 0:
-        raise RuntimeError(f"CellViT ağırlık dosyası bulunamadı: {weights_file}. Önce KURULUM.bat çalıştırın.")
 
-    from cellvit.inference.inference import CellViTInference
-    from cellvit.utils.ressource_manager import SystemConfiguration
-
-    if not torch.cuda.is_available():
-        raise RuntimeError("Canlı GPU analizi için CUDA gerekli; CPU sonucu canlı GPU olarak sunulamaz.")
+    actual_device, use_amp = select_device()
+    is_cuda = actual_device.type == "cuda"
+    gpu_name = torch.cuda.get_device_name(actual_device) if is_cuda else None
+    cpu_cores = int(os.cpu_count() or 1)
+    run_mode = "live-gpu" if is_cuda else "live-cpu"
+    device_label = f"Windows · {gpu_name} · CUDA AMP" if is_cuda else f"Windows · CPU ({cpu_cores} cekirdek)"
 
     t_total_start = time.perf_counter()
-    with tempfile.TemporaryDirectory(prefix="cellvit_patch_") as tmp_out:
-        sys_cfg = SystemConfiguration(gpu=0)
-        detector = CellViTInference(
-            model_name="HIPT",
-            nuclei_taxonomy="pannuke",
-            system_configuration=sys_cfg,
-            enforce_amp=True,
-            batch_size=2,
-            outdir=Path(tmp_out),
-        )
-        actual_device = torch.device(detector.device)
-        if actual_device.type != "cuda":
-            raise RuntimeError("CellViT modeli CUDA aygıtına yüklenmedi.")
-        gpu_name = torch.cuda.get_device_name(actual_device)
-        sys.stderr.write(
-            f"[CellViT CUDA] sample={sample_id} device={actual_device} gpu={gpu_name} "
-            f"amp={detector.mixed_precision} input_batch=1 model=CellViT-256-x40-AMP\n"
-        )
-        sys.stderr.flush()
+    model, inference_transforms = load_cellvit_model(cache_dir, actual_device)
 
-        img_pil = Image.open(img_path).convert("RGB")
-        width, height = img_pil.size
-        patch_tensor = detector.inference_transforms(img_pil).unsqueeze(0).to(detector.device)
+    sys.stderr.write(
+        f"[CellViT {actual_device.type.upper()}] sample={sample_id} device={actual_device} "
+        f"gpu={gpu_name or 'none'} amp={use_amp} input_batch=1 model=CellViT-256-x40-AMP\n"
+    )
+    sys.stderr.flush()
 
-        if torch.cuda.is_available():
-            torch.cuda.synchronize()
-        t_inf_start = time.perf_counter()
-        with torch.no_grad():
-            if detector.mixed_precision:
+    img_pil = Image.open(img_path).convert("RGB")
+    width, height = img_pil.size
+    patch_tensor = inference_transforms(img_pil).unsqueeze(0).to(actual_device)
+
+    if is_cuda:
+        torch.cuda.synchronize()
+    t_inf_start = time.perf_counter()
+    try:
+        with torch.inference_mode():
+            if is_cuda and use_amp:
                 with torch.autocast(device_type="cuda", dtype=torch.float16):
-                    preds = detector.model.forward(patch_tensor, retrieve_tokens=True)
+                    preds = model.forward(patch_tensor, retrieve_tokens=True)
             else:
-                preds = detector.model.forward(patch_tensor, retrieve_tokens=True)
+                preds = model.forward(patch_tensor, retrieve_tokens=True)
             preds["nuclei_binary_map"] = torch.softmax(preds["nuclei_binary_map"], dim=1)
             preds["nuclei_type_map"] = torch.softmax(preds["nuclei_type_map"], dim=1)
-            inst_map, inst_types = detector.model.calculate_instance_map(preds, magnification=40)
-        if torch.cuda.is_available():
+            inst_map, inst_types = model.calculate_instance_map(preds, magnification=40)
+        if is_cuda:
             torch.cuda.synchronize()
-        inference_seconds = round(time.perf_counter() - t_inf_start, 3)
+    finally:
+        if is_cuda:
+            torch.cuda.empty_cache()
+    inference_seconds = round(time.perf_counter() - t_inf_start, 3)
 
     pred_inst = inst_map[0].detach().cpu().numpy().astype(np.int32)
     pred_dict = inst_types[0]
@@ -208,17 +287,16 @@ def main() -> int:
     if has_reference:
         ref_inst = np.asarray(Image.open(ref_inst_path))
         ref_type = np.asarray(Image.open(ref_type_path)) if ref_type_path.is_file() else np.zeros_like(ref_inst)
-        if dataset_id == 'monuseg':
-            assert ref_inst.shape == (height, width), 'Reference and image coordinates differ'
+        if dataset_id == "monuseg":
+            assert ref_inst.shape == (height, width), "Reference and image coordinates differ"
         metrics, ref_id_to_cls = compute_reference_metrics(ref_inst, ref_type, pred_inst, pred_id_to_cls)
-        if dataset_id == 'monuseg':
-            ref_features = extract_class_polygons(ref_inst, ref_id_to_cls, {0: ('Nucleus', [34, 221, 77])})
-            for key in ('matched_class_correct', 'matched_class_accuracy', 'end_to_end_correct_over_ref'):
+        if dataset_id == "monuseg":
+            ref_features = extract_class_polygons(ref_inst, ref_id_to_cls, {0: ("Nucleus", [34, 221, 77])})
+            for key in ("matched_class_correct", "matched_class_accuracy", "end_to_end_correct_over_ref"):
                 metrics[key] = None
         else:
             ref_features = extract_class_polygons(ref_inst, ref_id_to_cls)
 
-    device_name = torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU"
     total_seconds = round(time.perf_counter() - t_total_start, 3)
 
     payload = {
@@ -226,15 +304,12 @@ def main() -> int:
         "dataset_id": dataset_id,
         "width": width,
         "height": height,
-        "run_mode": "live-gpu",
+        "run_mode": run_mode,
         "model": "CellViT-256-x40-AMP (HIPT + PanNuke)",
-        "python_executable": sys.executable,
-        "weights_path": str(weights_file.resolve()),
-        "sample_image_path": str(img_path.resolve()),
-        "device": f"WSL2 · {device_name} · AMP",
+        "device": device_label,
         "cuda_device": str(actual_device),
         "gpu_name": gpu_name,
-        "amp": bool(detector.mixed_precision),
+        "amp": bool(is_cuda and use_amp),
         "input_batch_size": 1,
         "inference_seconds": inference_seconds,
         "total_seconds": total_seconds,
@@ -249,6 +324,7 @@ def main() -> int:
         "metrics": metrics,
     }
 
+    sys.stdout.reconfigure(encoding="utf-8")
     sys.stdout.write("\n___CELLVIT_JSON_START___\n")
     sys.stdout.write(json.dumps(payload, ensure_ascii=False))
     sys.stdout.write("\n___CELLVIT_JSON_END___\n")

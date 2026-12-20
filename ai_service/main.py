@@ -1,7 +1,6 @@
 import logging
 import os
 import platform
-import sys
 import torch
 from fastapi import FastAPI, Request, HTTPException
 from starlette.concurrency import run_in_threadpool
@@ -72,9 +71,6 @@ def health():
         "status": "ok",
         "model": MODEL_NAME,
         "loaded": segmenter.model is not None,
-        "model_dir": os.environ.get("CELLPOSE_LOCAL_MODELS_PATH"),
-        "model_path": segmenter.model_path,
-        "python_executable": sys.executable,
         "device": "cuda" if segmenter.gpu else "cpu",
         "execution_mode": hw["execution_mode"],
         "cuda_available": hw["cuda_available"],

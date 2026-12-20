@@ -180,6 +180,12 @@ export function createApp({ serveFrontendDir = null, sessionDb = pool } = {}) {
   instance.use(express.json({ limit: '16kb' }));
   instance.use(attachSession(sessionDb));
 
+  instance.get('/runtime-config.js', (_req, res) => {
+    res.set('Content-Type', 'application/javascript; charset=utf-8');
+    res.set('Cache-Control', 'no-store');
+    return res.send('window.__HUCRELAB_CONFIG__ = Object.freeze({ apiBase: "" });\n');
+  });
+
   instance.get('/api/health', async (_req, res) => {
     await pool.query('SELECT 1');
     res.json({

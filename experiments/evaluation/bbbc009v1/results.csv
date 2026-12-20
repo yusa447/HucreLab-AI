@@ -1,0 +1,6 @@
+image,width,height,reference_cell_count,predicted_cell_count,absolute_count_error,foreground_dice,foreground_iou,ap50,ap75,gpu_inference_seconds,peak_cuda_allocated_mib,peak_cuda_reserved_mib,pred_foreground_percent,ref_foreground_percent
+48hr-001-DIC.tif,800,600,,49,,0.9166,0.846,,,1.622,239.35,548.0,31.35,27.86
+48hr-003-DIC.tif,800,600,,53,,0.9315,0.8718,,,0.951,239.35,280.0,33.49,33.56
+6hr-001-DIC.tif,800,600,,33,,0.9618,0.9264,,,1.056,239.35,280.0,30.77,28.84
+6hr-002-DIC.tif,800,600,,45,,0.9557,0.9151,,,1.13,244.81,296.0,42.57,41.47
+6hr-007-DIC.tif,800,600,,45,,0.9627,0.9282,,,1.021,239.35,294.0,38.4,37.87

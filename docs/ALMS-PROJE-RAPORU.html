@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <title>HücreLab AI V2.0.1 — Final Proje Raporu (A4)</title>
+  <style>
+    @page { size: A4; margin: 16mm; }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", Arial, sans-serif; color: #0f1c33; margin: 0; padding: 24px; background: #fff; font-size: 10.5pt; line-height: 1.55; max-width: 900px; margin-inline: auto; }
+    header.cover { border-bottom: 3px solid #2563eb; padding-bottom: 14px; margin-bottom: 18px; }
+    header.cover .eyebrow { color: #1d4ed8; font-weight: 700; font-size: 9pt; letter-spacing: 1.2px; margin: 0 0 4px; }
+    header.cover h1 { font-size: 22pt; margin: 0 0 6px; color: #0f2145; }
+    header.cover .sub { margin: 0; color: #475569; font-size: 10.5pt; }
+    h2 { font-size: 13.5pt; color: #0f2145; margin: 20px 0 8px; padding-bottom: 4px; border-bottom: 1.5px solid #93c5fd; page-break-after: avoid; }
+    h3 { font-size: 11pt; color: #1e3a8a; margin: 14px 0 6px; page-break-after: avoid; }
+    p { margin: 0 0 9px; text-align: justify; }
+    ul, ol { margin: 4px 0 10px; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin: 10px 0 14px; font-size: 8.8pt; }
+    th, td { border: 1px solid #cbd5e1; padding: 5.5px 7.5px; text-align: left; vertical-align: top; }
+    th { background: #eff6ff; color: #0f2145; font-weight: 700; }
+    .callout { background: #eff6ff; border-left: 4px solid #2563eb; padding: 10px 12px; border-radius: 4px; margin: 10px 0 14px; font-size: 9.5pt; }
+    .shot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0 16px; }
+    figure { margin: 0; border: 1px solid #cbd5e1; border-radius: 6px; padding: 6px; background: #f8fafc; page-break-inside: avoid; }
+    figure img { width: 100%; height: auto; display: block; border-radius: 4px; border: 1px solid #e2e8f0; }
+    figcaption { font-size: 8.5pt; color: #475569; margin-top: 5px; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: 8.5pt; background: #f1f5f9; padding: 1px 4px; border-radius: 3px; }
+    .page-break { page-break-before: always; }
+    @media print {
+      body { padding: 0; max-width: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="cover">
+    <p class="eyebrow">ALMS FİNAL TESLİM RAPORU · YUŞA TEKDEMİR · SÜRÜM V2.0.1</p>
+    <h1>HücreLab AI — Yapay Zekâ Destekli 2D Hücre Segmentasyon ve H&amp;E Doku Analizi Platformu</h1>
+    <p class="sub">Node.js / Express · İzole PostgreSQL 18 (5432–5449) · HTML5 / CSS3 / ES Modules SPA · FastAPI · CellposeDINO (cpdino-vitb) · Yerel Windows CellViT · 3D Nabız Asistanı</p>
+  </header>
+
+  <div class="callout">
+    <strong>Önemli Kapsam Notu:</strong> HücreLab AI yalnızca akademik eğitim ve mikroskopi araştırma amaçlı bir web prototipidir. Tıbbi teşhis, klinik karar desteği veya kanser sınıflandırması yapmaz. Öğretim görevlisinin sözlü izni doğrultusunda modern Node.js + Express + PostgreSQL mimarisi kullanılmıştır; PHP/MySQL'e geçiş yapılmamıştır.
+  </div>
+
+  <h2>1. Projenin Amacı</h2>
+  <p>HücreLab AI, 2 boyutlu (2D) mikroskop görüntülerinde <strong>CellposeDINO</strong> ile hücre/çekirdek segmentasyonu ve sayımını, H&amp;E boyalı doku yamalarında ise yerel Windows <strong>CellViT</strong> (<code>CellViT-256-x40-AMP</code>) ile 5 sınıflı çekirdek analizini modern bir web arayüzü üzerinden erişilebilir kılmayı amaçlar. Araştırmacılar, akademisyenler ve öğrenciler; kendi 2D mikroskop görüntülerini yükleyerek veya lisanslı resmî veri setlerinden örnek seçerek segmentasyon maskelerini ve konturları görsel olarak inceleyebilir, sayısal sonuçları izole PostgreSQL veritabanında yalnızca kendi hesaplarına bağlı biçimde saklayabilir ve PNG/CSV/XLSX olarak dışa aktarabilir.</p>
+
+  <h2>2. Kullanılan Teknolojiler</h2>
+  <table>
+    <thead><tr><th>Katman</th><th>Teknoloji</th><th>Rol ve Açıklama</th></tr></thead>
+    <tbody>
+      <tr><td>Ön Yüz (Frontend)</td><td>HTML5, CSS3 (7 harici stil dosyası, Flexbox &amp; Grid), Vanilla JavaScript (ES Modules), Three.js (yerel vendor)</td><td>Tek sayfa uygulaması (SPA hash routing), Aurora karşılama ekranı, 3D Nabız maskotu, dinamik <code>/runtime-config.js</code> ile port uyumu, etkileşimli karşılaştırma ve responsive tasarım</td></tr>
+      <tr><td>Arka Yüz (Backend)</td><td>Node.js 24+, Express 5.1, <code>pg</code> 8.16</td><td>REST API, <code>scrypt</code> parola özetleme, <code>HttpOnly</code> oturum çerezleri, rol tabanlı yetkilendirme, profil fotoğrafı yeniden kodlama, veri seti akışı ve yerel CellViT işçisi yönetimi</td></tr>
+      <tr><td>Veritabanı</td><td>PostgreSQL 17/18 (izole <code>.local/pgdata</code> kümesi), <code>pgcrypto</code></td><td>5 Türkçe ASCII tablo, <code>002..007</code> migration'ları (<code>he_ozeti</code> JSONB dahil), CSPRNG rastgele parolalar, kısmi benzersiz indeksler, anonim demo export/restore</td></tr>
+      <tr><td>Yapay Zekâ — Hücre Segmentasyonu</td><td>Python 3.11, FastAPI, Uvicorn, PyTorch 2.11 (+cu128 / CPU), Cellpose 4.2.1.1, DINOv3</td><td>Önceden eğitilmiş <code>cpdino-vitb</code> ağırlığıyla yerel GPU (CUDA) veya CPU çıkarımı, SHA-256 doğrulaması ve 4 GB VRAM güvenliği</td></tr>
+      <tr><td>Yapay Zekâ — H&amp;E Doku Analizi</td><td>Yerel Windows Python 3.11, <code>cellvit==1.0.9</code> (<code>--no-deps</code>), CellViT256</td><td><code>backend/scripts/run-cellvit-patch.py</code> üzerinden doğrudan Windows üzerinde CUDA AMP veya CPU çıkarımı, <code>CellViT-256-x40-AMP.pth</code> SHA-256 doğrulaması (WSL bağımlılığı yoktur)</td></tr>
+      <tr><td>Asistan &amp; Kimlik</td><td>Nabız (Yerel FAQ fallback + opsiyonel Gemini API), opsiyonel Google OAuth 2.0 PKCE + RS256</td><td>API anahtarı olmadan yerel rehber olarak çalışır; yapılandırılmamış dış servisler sahte başarı üretmez</td></tr>
+    </tbody>
+  </table>
+
+  <h2>3. Sistem Mimarisi</h2>
+  <p>Sistem tamamen yerel loopback (<code>127.0.0.1</code>) üzerinde çalışan dört izole bileşenden oluşur:</p>
+  <ol>
+    <li><strong>Frontend Statik Sunucusu (<code>backend/scripts/serve-frontend.js</code>, varsayılan <code>127.0.0.1:5500</code>):</strong> <code>frontend/</code> klasöründeki HTML, 7 harici CSS dosyası, ES modülleri, 3D GLB maskotu ve dinamik <code>/runtime-config.js</code> yapılandırmasını sunar. Alternatif frontend/backend port çiftleri verildiğinde arayüz ve Nabız asistanı aktif backend API adresine otomatik bağlanır.</li>
+    <li><strong>Express REST API (<code>backend/src/server.js</code>, varsayılan <code>127.0.0.1:3000</code>):</strong> Oturum/yetki denetimi (<code>401</code>/<code>403</code>), PostgreSQL erişimi, BBBC/PanNuke/MoNuSeg/CMU katalog uçları, FastAPI aktarımı ve yerel CellViT işçisi çağrılarını yönetir.</li>
+    <li><strong>FastAPI AI Servisi (<code>ai_service/main.py</code>, varsayılan <code>127.0.0.1:8001</code>):</strong> 2D mikroskop görüntülerini (≤5 MB, ≤4 MP) <code>cpdino-vitb</code> ile işler; tek aktif çıkarım kilidi ve VRAM temizliği uygular.</li>
+    <li><strong>İzole PostgreSQL (<code>.local/pgdata</code>, <code>5432..5449</code> aralığında ilk boş port; sistem 5432 doluysa örn. <code>5433</code>):</strong> Bilgisayardaki ortak sistem PostgreSQL servisine dokunmadan yalnızca bu teslim paketine ait küme üzerinde çalışır. Ham mikroskop görüntüleri veritabanında saklanmaz.</li>
+  </ol>
+
+  <h2>4. Veritabanı Yapısı ve İlişkileri</h2>
+  <p>Veritabanı şeması (<code>database/schema.sql</code> ve <code>database/migrations/002..007</code>) 5 ilişkisel Türkçe ASCII tablodan oluşur (16 eşleşen indeks):</p>
+  <table>
+    <thead><tr><th>Tablo Adı</th><th>Birincil Anahtar</th><th>İlişkiler &amp; Temel Sütunlar</th></tr></thead>
+    <tbody>
+      <tr><td><code>kullanicilar</code></td><td><code>id</code> (UUID)</td><td><code>kullanici_adi</code>, <code>eposta</code> (küçük harf benzersiz kısmi indeks), <code>parola_ozeti</code> (scrypt), <code>kullanici_turu</code>, <code>sistem_yetkisi</code> (<code>kullanici</code>|<code>yonetici</code>), <code>profil_fotografi_veri</code> (<code>BYTEA</code>), <code>profil_fotografi_mime</code>, <code>profil_fotografi_guncelleme</code>.</td></tr>
+      <tr><td><code>kullanici_oturumlari</code></td><td><code>oturum_ozeti</code> (SHA-256)</td><td><code>kullanici_id</code> → <code>kullanicilar(id) ON DELETE CASCADE</code>, <code>son_gecerlilik_tarihi</code>.</td></tr>
+      <tr><td><code>bagli_hesaplar</code></td><td><code>id</code> (IDENTITY)</td><td><code>kullanici_id</code> → <code>kullanicilar(id) ON DELETE CASCADE</code>, <code>UNIQUE(saglayici, saglayici_kullanici_id)</code> ve <code>bagli_hesaplar_kullanici_saglayici_unique_idx</code> benzersizlik indeksi.</td></tr>
+      <tr><td><code>hucre_analizleri</code></td><td><code>id</code> (IDENTITY)</td><td><code>kullanici_id</code> → <code>kullanicilar(id) ON DELETE SET NULL</code>, <code>model_adi</code>, <code>cihaz</code>, <code>hucre_sayisi</code>, <code>genislik</code>, <code>yukseklik</code>, <code>cikarim_suresi_sn</code>, <code>on_plan_yuzdesi</code>, <code>ortalama_hucre_alani_px</code>, <code>analiz_adi</code>, <code>arastirmaci_notlari</code>, <code>veri_seti_kodu</code>, <code>ornek_kimligi</code>, <code>he_ozeti</code> (JSONB — migration <code>007</code>).</td></tr>
+      <tr><td><code>arastirma_laboratuvarlari</code></td><td><code>id</code> (INTEGER)</td><td>Kurmaca eğitim birimleri: <code>ad</code> (metin), <code>ornek_sayisi</code> (sayı), <code>kurulus_tarihi</code> (tarih), <code>gorsel_url</code> (resim), <code>adres</code> (adres), <code>telefon</code> (telefon), <code>aciklama</code> (metin).</td></tr>
+    </tbody>
+  </table>
+
+  <h2>5. Hazır Model Çıkarımı Yaklaşımı ve Bütünlük Doğrulaması</h2>
+  <p>Bu projede yeni bir sinir ağı eğitilmemiş; önceden eğitilmiş iki açık model yalnızca <strong>çıkarım (inference)</strong> amacıyla entegre edilmiştir. Her iki ağırlık da <code>scripts/setup-models.py</code> ve çalışma zamanı modülleri tarafından SHA-256 özetiyle doğrulanır:</p>
+  <ul>
+    <li><strong>CellposeDINO (<code>cpdino-vitb</code>):</strong> 343.599.997 bayt, SHA-256: <code>3ed4c06a...faf9a217f</code>.</li>
+    <li><strong>CellViT (<code>CellViT-256-x40-AMP.pth</code>):</strong> 187.226.632 bayt, SHA-256: <code>c58d356c...bd6970238</code>.</li>
+  </ul>
+  <p>RTX GPU bulunan makinelerde CUDA (CellViT için AMP), GPU bulunmayan makinelerde ise otomatik CPU çalışması desteklenir.</p>
+
+  <h2>6. Veri Setleri ve Doğrulanmış Deney Sonuçları</h2>
+  <p>Kurulum betiği (<code>KURULUM.bat</code>) beş açık/lisanslı veri seti kaynağını otomatik ve tekrar çalıştırılabilir (idempotent) biçimde hazırlar:</p>
+  <table>
+    <thead><tr><th>Veri Seti</th><th>Örnek Sayısı</th><th>Kapsam / Lisans</th><th>Ölçüm Durumu</th></tr></thead>
+    <tbody>
+      <tr><td><strong>BBBC009v1</strong></td><td>5 DIC (800×600)</td><td>Kırmızı kan hücresi, 1-bit ikili kontur · CC0 1.0</td><td>Doğrulanmış GPU ölçümü mevcut (aşağıdaki tablo)</td></tr>
+      <tr><td><strong>BBBC039v1</strong></td><td>200 floresan (696×520)</td><td>U2OS çekirdekleri, örnek maskeleri · CC0 1.0</td><td>Toplu metrik ölçülmemiştir; canlı analiz &amp; galeri</td></tr>
+      <tr><td><strong>PanNuke (Alt Küme)</strong></td><td>200 H&amp;E (256×256)</td><td>19 doku türü, kimlik + 5 sınıf maskesi · CC BY-NC-SA 4.0</td><td>Toplu 200-örnek doğruluk skoru iddia edilmez; canlı analiz</td></tr>
+      <tr><td><strong>MoNuSeg 2018</strong></td><td>33 geçerli H&amp;E (256×256)</td><td>Resmî ZIP'teki 37 çiftten geçersiz XML içeren 4 örnek ayıklanır; sınıf etiketi yok · CC BY-NC-SA 4.0</td><td>Toplu metrik iddia edilmez; canlı analiz &amp; kontur kıyas</td></tr>
+      <tr><td><strong>CMU-1-Small-Region</strong></td><td>1 teknik önizleme (2220×2967)</td><td>Etiketsiz OpenSlide SVS kesiti (önce resmî kaynak, erişilemezse doğrulamalı <code>libvips</code> aynası; SHA-256 doğrulamalı)</td><td>Doğruluk hesaplanmaz; tam kesit GeoJSON yoksa yalnızca orijinal kesit gösterilir, sahte kontur üretilmez</td></tr>
+    </tbody>
+  </table>
+
+  <h3>6.1. BBBC009v1 Bağımsız GPU Değerlendirme Sonuçları (<code>experiments/evaluation/bbbc009v1/results.json</code>)</h3>
+  <table>
+    <thead><tr><th>Görüntü</th><th>Boyut</th><th>Tahmin Edilen Hücre</th><th>Foreground Dice</th><th>Foreground IoU</th><th>GPU Süresi (sn)</th></tr></thead>
+    <tbody>
+      <tr><td>48hr-001-DIC.tif</td><td>800×600</td><td>49</td><td>%91,66</td><td>%84,60</td><td>1,622</td></tr>
+      <tr><td>48hr-003-DIC.tif</td><td>800×600</td><td>53</td><td>%93,15</td><td>%87,18</td><td>0,951</td></tr>
+      <tr><td>6hr-001-DIC.tif</td><td>800×600</td><td>33</td><td>%96,18</td><td>%92,64</td><td>1,056</td></tr>
+      <tr><td>6hr-002-DIC.tif</td><td>800×600</td><td>45</td><td>%95,57</td><td>%91,51</td><td>1,130</td></tr>
+      <tr><td>6hr-007-DIC.tif</td><td>800×600</td><td>45</td><td>%96,27</td><td>%92,82</td><td>1,021</td></tr>
+      <tr><td><strong>Ortalama / Toplam</strong></td><td><strong>5 görüntü</strong></td><td><strong>225 toplam (45,0 ort.)</strong></td><td><strong>%94,57 (±%1,84)</strong></td><td><strong>%89,75 (±%3,29)</strong></td><td><strong>1,156 sn ort.</strong></td></tr>
+    </tbody>
+  </table>
+  <p><em>Bilimsel Dürüstlük Notu:</em> BBBC009v1 referans dosyaları 1-bit ikili kontur olduğu için AP@50/AP@75 uydurulmamış, yalnızca piksel tabanlı Foreground Dice ve IoU raporlanmıştır. Resmî Cellpose örnek #9 (520×704, 125 gerçek hücre) üzerindeki kayıtlı baseline karşılaştırmasında (<code>experiments/baseline/</code>) her iki cihazda da 123 tahmin, RTX 3050'de 2,137 sn (Dice %95,95, AP@0,50 %93,75, AP@0,75 %60,00), CPU'da 12,046 sn (Dice %95,96, AP@0,50 %93,75, AP@0,75 %56,96; ~5,64× hızlanma) ölçülmüştür. Ölçülmemiş hiçbir BBBC039v1/PanNuke/MoNuSeg/CMU skoru eklenmemiştir.</p>
+
+  <h2 class="page-break">7. Kullanıcı ve Yönetici Ekranları (V2.0.1 Temiz Ekran Görüntüleri)</h2>
+  <p>Aşağıdaki arşiv ekran görüntüleri canlı veritabanından izole edilmiş geçici test veritabanı üzerinde gerçek Chrome tarayıcısıyla kaydedilmiştir; hiçbir kişisel e-posta, parola veya gerçek kullanıcı kaydı içermez.</p>
+  <div class="shot-grid">
+    <figure><img src="images/v201-welcome-desktop.png" alt="Aurora karşılama ekranı"><figcaption>Şekil 1: Aurora karşılama ekranı ve 3D Nabız maskotu.</figcaption></figure>
+    <figure><img src="images/v201-home-desktop.png" alt="Ana sayfa ve sağ bilgi paneli"><figcaption>Şekil 2: Ana Sayfa — KPI kartları, karşılaştırma ve sağ bilgi paneli.</figcaption></figure>
+    <figure><img src="images/v201-home-lab-form-desktop.png" alt="Normal kullanıcı laboratuvar formu"><figcaption>Şekil 3: Normal kullanıcılara açık salt okunur PostgreSQL Laboratuvar Formu (6 veri tipi).</figcaption></figure>
+    <figure><img src="images/v201-cells-desktop.png" alt="Hücre Analizi ekranı"><figcaption>Şekil 4: Gerçek CellposeDINO CUDA segmentasyon çıktısı.</figcaption></figure>
+    <figure><img src="images/v201-history-desktop.png" alt="Analiz Geçmişi ekranı"><figcaption>Şekil 5: PostgreSQL Analiz Geçmişi (kalın, italik, altı çizili ve alta hizalı dinamik tablo).</figcaption></figure>
+    <figure><img src="images/v201-datasets-desktop.png" alt="Veri Setleri ekranı"><figcaption>Şekil 6: Veri Setleri — kayan görsel/etiket şeridi ve veri seti kartları.</figcaption></figure>
+    <figure><img src="images/v201-admin-desktop.png" alt="Admin Paneli"><figcaption>Şekil 7: Yönetici Paneli — servis durumları, dağılım grafikleri ve sekmeler.</figcaption></figure>
+    <figure><img src="images/v201-admin-labs-desktop.png" alt="Admin Laboratuvar Yönetimi"><figcaption>Şekil 8: Admin Laboratuvar Yönetimi formu (PostgreSQL güncelleme).</figcaption></figure>
+  </div>
+
+  <h2 class="page-break">8. 30 ALMS Değerlendirme Kriteri Özeti</h2>
+  <p>Ayrıntılı dosya, satır ve doğrulama kanıtları <code>docs/09-alms-kriterleri.md</code> belgesinde yer almaktadır.</p>
+  <table>
+    <thead><tr><th>#</th><th>Kriter</th><th>Durum</th><th>Kaynak Dosya ve Güncel Satır</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>Başlıklar (<code>h1</code>–<code>h4</code>)</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L112, L126, L138, L179, L469, L765, L1016, L1222, L1402, L1549)</td></tr>
+      <tr><td>2</td><td>Saydam arka plan</td><td>Karşılandı</td><td><code>frontend/cells.css</code> (L58–L110, L290, L314 <code>rgba</code>), <code>welcome-nabiz.css</code>, <code>app-navy-theme.css</code></td></tr>
+      <tr><td>3</td><td>Veritabanından beslenen tablolar</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L1206, L1670, L1711), <code>history.js</code>, <code>auth-admin.js</code></td></tr>
+      <tr><td>4</td><td>Tablo verilerinde kalın yazı</td><td>Karşılandı</td><td><code>frontend/history.js</code> (L558), <code>auth-admin.js</code> (L767, L881), <code>index.html</code> (L1317–L1321)</td></tr>
+      <tr><td>5</td><td>Link kullanımı</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L29, L37–L73 iç linkler, L1228, L1325 dış kaynak)</td></tr>
+      <tr><td>6</td><td>Kayan resimler</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L122 <code>#home-carousel</code>, L1232 <code>#ds-filmstrip-track</code>), <code>datasets.js</code>, <code>ui-refinements.css</code></td></tr>
+      <tr><td>7</td><td>Kayan yazılar</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L1232 <code>#ds-filmstrip-track</code>), <code>datasets.js</code> (görsel + metin kayan şerit), <code>ui-refinements.css</code></td></tr>
+      <tr><td>8</td><td>Tablo verilerinde italik</td><td>Karşılandı</td><td><code>frontend/history.js</code> (L562), <code>auth-admin.js</code> (L789, L885), <code>index.html</code> (L1315, L1317–L1321)</td></tr>
+      <tr><td>9</td><td>Tablo verilerinde altı çizili</td><td>Karşılandı</td><td><code>frontend/history.js</code> (L566), <code>auth-admin.js</code> (L793, L889), <code>index.html</code> (L1317–L1318, L1320)</td></tr>
+      <tr><td>10</td><td>Tablo verilerinde üstü çizili</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L1318 <code>&lt;del&gt;</code>), <code>auth-admin.js</code> (L763, L772)</td></tr>
+      <tr><td>11</td><td>Tablo verilerinde alta hizalama</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L1192, L1314, L1668, L1709), <code>cells.css</code> (L19)</td></tr>
+      <tr><td>12</td><td>Üst genel başlıklar</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L20 <code>.mobile-header</code>, L85 <code>.topbar</code>)</td></tr>
+      <tr><td>13</td><td>Sol menüler</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L27–L73 <code>#sidebar</code>), <code>navigation.js</code></td></tr>
+      <tr><td>14</td><td>Sağ açıklama bölümü</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L325 <code>#home-info-aside</code>, L1777 <code>.admin-lab-aside</code>)</td></tr>
+      <tr><td>15</td><td>Sol menüden ≥3–4 sayfa geçişi</td><td>Karşılandı</td><td><code>frontend/navigation.js</code> (6 normal / 7 admin ekranı: H&amp;E Doku Analizi dahil)</td></tr>
+      <tr><td>16</td><td>Sağ bölümde paragraf</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L329–L332 <code>#home-info-aside p</code>, L1783)</td></tr>
+      <tr><td>17</td><td>Başlık altında yatay çizgi</td><td>Karşılandı</td><td><code>frontend/index.html</code> (<code>&lt;hr class="heading-rule"&gt;</code>), <code>cells.css</code> (L31)</td></tr>
+      <tr><td>18</td><td>En büyük yazı tipi (<code>xx-large</code>)</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L112 <code>.typography-xxl</code>), <code>cells.css</code> (L27), <code>app-navy-theme.css</code></td></tr>
+      <tr><td>19</td><td>En küçük yazı tipi (<code>xx-small</code>)</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L332, L1790 <code>.typography-xxs</code>), <code>cells.css</code> (L28)</td></tr>
+      <tr><td>20</td><td>Iframe</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L218 <code>lab-guide-frame.html</code>)</td></tr>
+      <tr><td>21</td><td>Veritabanı kontrollü üyelik</td><td>Karşılandı</td><td><code>backend/src/auth.js</code>, <code>database/schema.sql</code>, <code>frontend/auth-admin.js</code></td></tr>
+      <tr><td>22</td><td>Çoklu boşluk yazdırma</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L1312 <code>&amp;nbsp;&amp;nbsp;&amp;nbsp;</code>)</td></tr>
+      <tr><td>23</td><td>Aynı sayfada aşağıya bağlantı</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L173–L175), <code>gallery-labs.js</code> (L6–L18)</td></tr>
+      <tr><td>24</td><td>Resmin farklı bölgelerine link</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L201–L213 responsive <code>&lt;map&gt;</code>/<code>&lt;area&gt;</code>), <code>gallery-labs.js</code> (L22–L36)</td></tr>
+      <tr><td>25</td><td>Pencereyi dörde bölme (2×2)</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L178 <code>.quadrant-grid</code>), <code>cells.css</code> (L303–L317)</td></tr>
+      <tr><td>26</td><td>Form örneği</td><td>Karşılandı</td><td><code>#user-lab-form</code>, <code>#lab-info-form</code>, <code>#cells-form</code>, <code>#login-form</code>, <code>#register-form</code>, <code>#account-form</code>, <code>#nabiz-chat-form</code></td></tr>
+      <tr><td>27</td><td>Renkli çerçeve</td><td>Karşılandı</td><td><code>frontend/cells.css</code> (L258–L325), <code>ui-refinements.css</code>, <code>app-navy-theme.css</code></td></tr>
+      <tr><td>28</td><td>Harici CSS</td><td>Karşılandı</td><td><code>frontend/index.html</code> (L8–L14: 7 harici stil dosyası)</td></tr>
+      <tr><td>29</td><td>DIV kullanımı</td><td>Karşılandı</td><td><code>frontend/index.html</code> (yapısal <code>&lt;div&gt;</code> düzen kapsayıcıları)</td></tr>
+      <tr><td>30</td><td>Orijinal uzantılı kod &amp; DB export</td><td>Karşılandı</td><td>Tüm kaynak kodlar orijinal uzantılı; <code>database/export-demo.sql</code> + <code>export-restore.ps1</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>9. Kurulum ve Kullanım (Temiz Windows Bilgisayar)</h2>
+  <ol>
+    <li><code>HucreLab-AI</code> arşivini herhangi bir klasöre çıkartın (Türkçe karakter ve boşluk içeren yollar desteklenir).</li>
+    <li><code>KURULUM.bat</code> dosyasını çalıştırın (Node.js 24+, Python 3.11, Git, PostgreSQL 17/18 kontrolü; erişim engeli ile eksik Python kurulumunu ayırt eder; izole <code>.local/pgdata</code> kümesini boş <code>5432..5449</code> portunda oluşturur; <code>npm ci</code>, <code>db:setup</code>, Python 3.11 sanal ortamı, CellposeDINO &amp; CellViT SHA-256 ağırlık doğrulaması ve 5 veri setinin hazırlanması).</li>
+    <li><code>BAŞLAT.bat</code> dosyasını çalıştırın (izole PostgreSQL, Express API, FastAPI AI ve Frontend; dinamik <code>/runtime-config.js</code> ile alternatif port desteği; internet tüneli açmaz).</li>
+    <li><code>DURUM.bat</code> ile 7 bileşenin durumunu kontrol edin; kısıtlı Windows CIM ortamında durum doğrulanamıyorsa yanlışlıkla <em>kapalı</em> yerine <em>doğrulanamadı</em> raporlanır.</li>
+    <li><code>DURDUR.bat</code> yalnızca bu teslim paketine ait süreçleri (tam yol sınırı ve PID/başlangıç zamanı kontrolüyle) ve bu klasörün <code>.local/pgdata</code> kümesini durdurur; sistem PostgreSQL <code>5432</code> veya benzer isimli başka proje klasörleri korunur.</li>
+  </ol>
+  <p><strong>İnternet Gereksinimi Notu:</strong> İlk kurulumda paketler, model ağırlıkları ve veri setleri için internet bağlantısı gerekir. Kurulum sonrası uygulama yerelde çevrimdışı çalışabilir.</p>
+
+  <h2>10. Sistem Sınırlamaları, Kaynakça ve Lisanslar</h2>
+  <p><strong>Sınırlamalar:</strong> Yalnızca tek kare 2D görüntüler (CellposeDINO için ≤5 MB / ≤4 MP; CellViT yüklemesi için tam 256×256 PNG/JPEG/WEBP, ≤5 MB) desteklenir; 3D z-stack ve klinik tanı desteği yoktur. Yapılandırılmamış Google OAuth (<code>503</code>) ve Gemini API (yerel FAQ fallback) sahte başarı üretmez. Fiziksel olarak ayrı bir Windows bilgisayarda uçtan uca kurulum testi henüz yürütülmemiştir.</p>
+  <p><strong>Kaynakça ve Lisanslar:</strong> Cellpose (BSD-3-Clause, Stringer et al., MouseLand), DINOv3 / Meta AI, CellViT (Hörst et al., Apache-2.0 / resmî ağırlık koşulları), BBBC009v1 &amp; BBBC039v1 (CC0 1.0), PanNuke &amp; MoNuSeg 2018 (CC BY-NC-SA 4.0), CMU-1-Small-Region (OpenSlide test arşivi / <code>libvips</code> test aynası), Three.js (MIT), Express &amp; PostgreSQL. Ayrıntılar <code>THIRD_PARTY_NOTICES.md</code> dosyasındadır.</p>
+</body>
+</html>

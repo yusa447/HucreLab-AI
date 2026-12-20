@@ -268,7 +268,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     if (!googleEnabled) {
       showMsg(
         noticeId,
-        'Google ile giriş henüz yapılandırılmadı. backend/.env içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte giriş yapılmaz.',
+        'Google ile giriş henüz yapılandırılmadı. KURULUM.md içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte giriş yapılmaz.',
         true
       );
       return;
@@ -529,7 +529,7 @@ export function initAuthAndAdmin(api, { onUserChange, onNavigate, onLoginSuccess
     if (!googleEnabled) {
       showMsg(
         'acc-google-link-status',
-        'Google OAuth henüz yapılandırılmadı. backend/.env içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte bağlantı kurulmaz.',
+        'Google OAuth henüz yapılandırılmadı. KURULUM.md içindeki Google Cloud OAuth 2.0 ayarlarını tamamlayın; sahte bağlantı kurulmaz.',
         true
       );
       return;

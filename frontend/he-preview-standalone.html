@@ -87,7 +87,7 @@
               <dt>Model</dt>
               <dd id="he-meta-model">CellViT-256-x40-AMP (HIPT + PanNuke)</dd>
               <dt>Koşu Ortamı</dt>
-              <dd id="he-meta-env">WSL2 · RTX 3050 4 GB · batch_size=2 · AMP</dd>
+              <dd id="he-meta-env">Yerel CUDA GPU / CPU · AMP</dd>
               <dt>Kapsam</dt>
               <dd id="he-meta-role">Salt okunur kayıtlı teknik önizleme</dd>
             </dl>
@@ -276,9 +276,14 @@
     </section>
   </main>
 
+  <script src="runtime-config.js"></script>
   <script type="module">
     import { initHePreview } from './he-preview.js';
-    const preview = initHePreview(`${window.location.origin}/api`);
+    const runtimeApi = typeof window.__HUCRELAB_CONFIG__?.apiBase === 'string'
+      ? window.__HUCRELAB_CONFIG__.apiBase.trim().replace(/\/+$/, '')
+      : '';
+    const apiBase = runtimeApi || `${window.location.origin}/api`;
+    const preview = initHePreview(apiBase);
     preview.onRoute('he-preview');
   </script>
 </body>

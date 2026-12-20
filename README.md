@@ -1,54 +1,56 @@
 # HücreLab AI
 
-2 boyutlu (2D) mikroskop görüntülerinde **CellposeDINO ViT-B (`cpdino-vitb`)** ile hücre segmentasyonu ve sayımı yapan, **CellViT-256-x40-AMP (HIPT + PanNuke)** ile H&E doku yaması analizi sunan akademik araştırma ve eğitim platformu.
+## Proje hakkında
 
-> **Kapsam Notu:** Bu uygulama yalnızca eğitim ve araştırma amaçlıdır. Klinik teşhis, kanser sınıflandırması veya tıbbi karar desteği sağlamaz. Yalnızca anonim görüntüler kullanılmalıdır.
+HücreLab AI, İstanbul Topkapı Üniversitesi Bilgisayar Mühendisliği SWE307 Web Tasarımı dersi final projesi olarak geliştirilen, yapay zekâ destekli 2D hücre segmentasyonu ve H&E doku analiz platformudur. Araştırma ve eğitim ortamlarında mikroskop görüntülerini yerel olarak analiz etmek, sonuçları kullanıcıya özel veritabanı geçmişinde saklamak ve dışa aktarmak amacıyla tasarlanmıştır.
 
-## Ön Koşullar (Windows)
+## Temel özellikler
 
-- Windows 10/11 (64-bit) ve internet bağlantısı (ilk kurulum indirmeleri için)
-- **Node.js 24+** (Express API ve yerel frontend sunucusu)
-- **Python 3.11** (`py -3.11`, Windows CellposeDINO AI servisi)
-- **Git** (`dinov3` Python bağımlılığı için)
-- **PostgreSQL 16+** (test edilen: 18)
-- **NVIDIA GPU + uyumlu sürücü** (CUDA; GPU yoksa CellposeDINO otomatik CPU modunda çalışır)
-- **CellViT (H&E Doku Analizi) için:** **WSL2 + Ubuntu** (`python3-venv`) ve WSL2 CUDA desteği
+- Hücre segmentasyonu ve sayımı.
+- H&E doku analizi ve çekirdek sınıflandırması.
+- Veri seti galerisi.
+- Analiz geçmişi ve dışa aktarma (PNG, CSV, XLSX).
+- Üyelik ve yönetici paneli.
+- Nabız 3D asistanı.
 
-## Kurulum ve Çalıştırma
+## Kullanılan teknolojiler
 
-```powershell
+HTML, CSS, JavaScript, Three.js, Node.js, Express, PostgreSQL, Python, FastAPI, PyTorch ve CUDA (NVIDIA GPU yoksa otomatik CPU modu desteklenir).
+
+## Modeller ve veri kaynakları
+
+| Bileşen | Kapsam | Kaynak |
+| --- | --- | --- |
+| CellposeDINO ViT-B (`cpdino-vitb`) | 2D hücre segmentasyonu | [Hugging Face](https://huggingface.co/mouseland/cellpose-sam) · [Cellpose](https://github.com/MouseLand/cellpose) · [DINOv3](https://github.com/facebookresearch/dinov3) |
+| CellViT-256-x40-AMP (HIPT + PanNuke) | H&E çekirdek analizi | [Zenodo](https://zenodo.org/records/15094831/files/CellViT-256-x40-AMP.pth) · [CellViT-Inference](https://github.com/TIO-IKIM/CellViT-Inference) |
+| BBBC009v1 | 5 örnek (DIC) | [Broad Institute BBBC009](https://bbbc.broadinstitute.org/BBBC009) |
+| BBBC039v1 | 200 örnek (floresan) | [Broad Institute BBBC039](https://bbbc.broadinstitute.org/BBBC039) |
+| PanNuke | 200 örnek (19 doku) | [Warwick PanNuke](https://warwick.ac.uk/fac/cross_fac/tia/data/pannuke/) · [Hugging Face](https://huggingface.co/datasets/csmp-hub/pannuke) |
+| MoNuSeg 2018 | 33 geçerli örnek | [MoNuSeg Data](https://monuseg.grand-challenge.org/Data/) |
+| CMU-1-Small-Region | 1 teknik önizleme | [OpenSlide Test Data](https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/CMU-1-Small-Region.svs) |
+
+Hazır modeller yeniden eğitilmemiş; ağırlıkları değiştirilmeden yalnızca çıkarım (inference) amacıyla web uygulamasına entegre edilmiştir. 3D görüntüleme için MIT lisanslı Three.js kullanılır; Nabız 3D maskotu ve yardımcı görselleri Blender ile prosedürel olarak üretilmiş proje-özgü varlıklardır. Tüm üçüncü taraf lisans ve kaynak ayrıntıları için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına bakın.
+
+## Kurulum ve çalıştırma
+
+Ön koşullar: Windows 10/11 (64-bit), Node.js 24+, Python 3.11, Git ve PostgreSQL 17/18.
+
+```bat
 git clone https://github.com/yusa447/HucreLab-AI.git
 cd HucreLab-AI
-.\KURULUM.bat
-.\BASLAT.bat
+KURULUM.bat
+BAŞLAT.bat
 ```
 
-1. **`KURULUM.bat`**
-   - Sistem gereksinimlerini denetler; `.local/services.config.json` ve `backend/.env` yapılandırmasını (`backend/.env.example` şablonundan) hazırlar.
-   - `backend` paketlerini (`npm ci`) ve PostgreSQL şemasını/migration'larını (`npm run db:setup`) uygular.
-   - **CellposeDINO Windows Python ortamını** (`ai_service/.venv-cuda` veya `.venv-cpu`) proje içinde kurar/doğrular.
-   - **CellViT WSL/Ubuntu Python ortamını** (`ai_service/setup-cellvit-wsl.sh` ile `$HOME/.venvs/hucrelab-cellvit`) ayrı olarak kurar/doğrular. WSL, Ubuntu, `python3-venv` veya WSL CUDA eksikse açıkça bildirir; ağırlık doğrulanmamışsa CellViT'i hazır saymaz.
-   - Model ağırlıklarını ve izinli veri setlerini proje içindeki `.local/` dizinine indirip doğrular (geçerli dosyalar tekrar indirilmez).
+- `DURUM.bat`, PostgreSQL, Backend, FastAPI, Frontend, CUDA/CPU ve model ağırlıklarının anlık durumunu gösterir.
+- `DURDUR.bat`, yalnızca bu proje tarafından başlatılan yerel servisleri ve izole PostgreSQL kümesini güvenli biçimde durdurur.
 
-2. **`BASLAT.bat`**
-   - PostgreSQL bağlantısını kontrol eder; Express API (`127.0.0.1:3000`), FastAPI AI (`127.0.0.1:8001`) ve Frontend sunucusunu (`127.0.0.1:5500`) başlatır.
-   - Hazır olduğunda tarayıcıda açılacak adres: **`http://127.0.0.1:5500/index.html`**
+İlk kurulumda internet bağlantısı gerekir; gerekli bağımlılıklar, model ağırlıkları ve veri setleri otomatik olarak proje içindeki `.local/` klasörüne indirilip bütünlük kontrolüyle hazırlanır.
 
-Yardımcı betikler: `DURUM.bat` (servis durumu), `DURDUR.bat` (servisleri güvenli kapatma), `BASLAT_YEREL.bat` (`BASLAT.bat` tarafından çağrılan yerel başlatıcı).
+## Kapsam ve lisans
 
-## Otomatik İndirilen Model ve Veri Kaynakları
+Bu proje yalnızca eğitim ve araştırma amaçlıdır; tıbbi teşhis veya klinik karar desteği sağlamaz. Yalnızca tek kare 2D görüntüler desteklenir. Google OAuth ve Gemini API anahtarları tanımlanmadığında ilgili dış servisler devre dışı kalır ve Nabız yerel rehber modunda çalışır. CMU-1-Small-Region için önceden hesaplanmış tam kesit GeoJSON dosyası olmadığında yalnızca orijinal kesit önizlenir. Farklı bir fiziksel Windows bilgisayarda sıfırdan kurulum doğrulaması henüz yapılmamıştır. Teknik ayrıntılar için [docs/](docs/) klasörüne ve üçüncü taraf lisans bilgileri için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına başvurun. Proje lisansı depo sahibi tarafından ayrıca belirlenecektir.
 
-| Bileşen | Kaynak | Proje İçi Konum | Not / Lisans |
-| --- | --- | --- | --- |
-| `cpdino-vitb` | Hugging Face (`mouseland/cellpose-sam`) | `.local/models/cellpose/cpdino-vitb` | SHA-256 doğrulamalı (~344 MB) |
-| `CellViT-256-x40-AMP.pth` | Zenodo (`15094831`) | `.local/models/cellvit/CellViT-256-x40-AMP.pth` | SHA-256 doğrulamalı (~179 MB) |
-| BBBC009v1 (5) / BBBC039v1 (200) | Broad Institute | `.local/datasets/` | CC0 1.0 |
-| PanNuke (200 yama, 19 doku) | Hugging Face (`csmp-hub/pannuke`, fold1) | `.local/he-datasets/pannuke/` | CC BY-NC-SA 4.0 (kayıtlı pilot 10 meme yamasına aittir) |
-| MoNuSeg 2018 (33 yama) | Resmî eğitim arşivi (Google Drive) | `.local/he-datasets/monuseg/` | CC BY-NC-SA 4.0, MD5 doğrulamalı |
-| CMU-1-Small-Region (1 kesit) | OpenSlide Aperio test arşivi | `.local/he-datasets/cmu/` | Erişilebilirse indirilir; erişilemezse arayüz PanNuke örneğiyle açılır |
+## Geliştirici
 
-- **Google OAuth 2.0** ve **Gemini API** isteğe bağlıdır; kendi anahtarlarınızı `backend/.env` içine yazmadığınız sürece devre dışı kalır (Nabız yerel rehberle çalışır).
-- **`admin / 1234` demo hesabı** varsayılan olarak **oluşturulmaz**. Yalnızca yerel ALMS demo kurulumunda açıkça onaylandığında (`E` yanıtı veya `KURULUM.bat -EnableDemoAdmin` / `SEED_DEMO_ADMIN=true`) oluşturulur. Üretim veya internet ortamında etkinleştirmeyin.
-- Anonim şema ve 3 kurmaca laboratuvar kaydı için: `database/export-demo.sql`.
-
-Üçüncü taraf lisans bildirimleri: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Yuşa Tekdemir — İstanbul Topkapı Üniversitesi, Bilgisayar Mühendisliği.

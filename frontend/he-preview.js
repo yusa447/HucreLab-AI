@@ -190,7 +190,7 @@ function buildSvgPathData(polygons) {
 }
 
 export function buildHeExportTableData(result) {
-    if (!result) return null;
+    if (!result || !result.predictionSummary) return null;
     const summary = result.predictionSummary;
     const fiveRows = buildFiveClassRows(summary);
     const m = result.metrics;
@@ -558,7 +558,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
     el.className = isError ? 'notice error' : 'notice';
   }
 
-  function setLoadingUi(isBusy, text = 'CellViT GPU üzerinde görüntüyü analiz ediyor…') {
+  function setLoadingUi(isBusy, text = 'CellViT modeli görüntüyü analiz ediyor…') {
     for (const id of ['he-picker-dataset', 'he-picker-tissue', 'he-picker-sample', 'he-picker-load']) {
       if ($(id)) $(id).disabled = isBusy || gpuBusy || (id === 'he-picker-load' && !$('he-picker-sample')?.value);
     }
@@ -687,7 +687,9 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
     if ($('he-pn-result-eyebrow')) {
       $('he-pn-result-eyebrow').textContent = runMode === 'live-gpu'
         ? 'YENİ CANLI GPU KOŞUSU · REFERANSLA KARŞILAŞTIRMA'
-        : 'ÖNCEDEN HESAPLANMIŞ TEKNİK PİLOT · SEÇİLİ ÖRNEK';
+        : runMode === 'live-cpu'
+          ? 'YENİ CANLI CPU KOŞUSU · REFERANSLA KARŞILAŞTIRMA'
+          : 'ÖNCEDEN HESAPLANMIŞ TEKNİK PİLOT · SEÇİLİ ÖRNEK';
     }
     if ($('he-pn-sample-id')) $('he-pn-sample-id').textContent = `${sampleId} (${tissue || 'Breast'} · 256×256)`;
     if ($('he-pn-ref-count')) $('he-pn-ref-count').textContent = fmtNum(metrics.ref_count);
@@ -964,7 +966,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
       if (pannukeCatalog?.samples) renderPanNukeGrid(pannukeCatalog.samples);
 
       setLoadingUi(false);
-      setStatus(`${sampleId} seçildi. Gerçek GPU çıkarımı için “Doku Analiz Et” düğmesine basın.`);
+      setStatus(`${sampleId} seçildi. Canlı CellViT çıkarımı için “Doku Analiz Et” düğmesine basın.`);
     } catch (err) {
       if (gen !== sessionGen || controller.signal.aborted) return;
       selectedPanNukeSample = null;
@@ -983,7 +985,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
     }
   }
 
-  // Gerçek WSL2 CellViT GPU çıkarımı
+  // Gerçek yerel CellViT (CUDA veya CPU) yama çıkarımı
   async function runLiveAnalysis() {
     if (!selectedPanNukeSample || activeSourceMode !== 'pannuke' || analyzing || gpuBusy || activeSampleController) return;
     const sampleId = selectedPanNukeSample.sample_id;
@@ -992,7 +994,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
     gpuBusy = true;
     clearResultPanels();
     syncPanNukeModeButtons();
-    setLoadingUi(true, `CellViT GPU üzerinde ${sampleId} analiz ediliyor (WSL2 · RTX 3050 · AMP)…`);
+    setLoadingUi(true, `CellViT modeli ile ${sampleId} analiz ediliyor…`);
     setStatus('');
 
     try {
@@ -1002,12 +1004,12 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
         credentials: 'include',
         headers: { 'Content-Type': localFile ? 'application/octet-stream' : 'application/json' },
         body: localFile || JSON.stringify({ sampleId }),
-        signal: AbortSignal.timeout(125000),
+        signal: AbortSignal.timeout(185000),
       });
       const body = await res.json().catch(() => ({}));
       if (gen !== sessionGen) return;
       if (!res.ok) {
-        throw new Error(body.error || `CellViT GPU analizi başarısız (${sampleId}).`);
+        throw new Error(body.error || `CellViT analizi başarısız (${sampleId}).`);
       }
 
       const d = body.data;
@@ -1020,6 +1022,8 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
       }
       const predictionSummary = summarizeHeGeoJson(d.prediction_features);
       const referenceSummary = d.reference_features ? summarizeHeGeoJson(d.reference_features) : null;
+      const liveRunMode = d.run_mode === 'live-cpu' ? 'live-cpu' : 'live-gpu';
+      const isCpuRun = liveRunMode === 'live-cpu';
 
       activeResult = {
         sampleId: d.sample_id || sampleId,
@@ -1027,9 +1031,9 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
         tissue: d.tissue || selectedPanNukeSample.tissue || 'Breast',
         dataSource: d.data_source || 'csmp-hub/pannuke (yerel klasör)',
         model: d.model || 'CellViT-256-x40-AMP (HIPT + PanNuke)',
-        device: d.device || 'WSL2 · RTX 3050 · AMP',
-        runMode: 'live-gpu',
-        runModeLabel: 'Canlı CellViT GPU',
+        device: d.device || (isCpuRun ? 'Windows · CPU' : 'Windows · CUDA AMP'),
+        runMode: liveRunMode,
+        runModeLabel: isCpuRun ? 'Canlı CellViT CPU' : 'Canlı CellViT GPU',
         inferenceSeconds: d.inference_seconds,
         totalSeconds: d.total_seconds,
         width: d.width || imgWidth,
@@ -1044,26 +1048,26 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
       if ($('he-meta-model')) $('he-meta-model').textContent = activeResult.model;
       if ($('he-meta-env')) $('he-meta-env').textContent = activeResult.device;
       if ($('he-meta-role')) {
-        $('he-meta-role').textContent = `Canlı GPU çıkarımı (${fmtSec.format(Number(d.inference_seconds))} sn çıkarım)`;
+        $('he-meta-role').textContent = `Canlı ${isCpuRun ? 'CPU' : 'GPU'} çıkarımı (${fmtSec.format(Number(d.inference_seconds))} sn çıkarım)`;
       }
 
       renderKpiSummary({
         summary: predictionSummary,
         inferenceSeconds: d.inference_seconds,
-        runModeLabel: 'Canlı GPU',
+        runModeLabel: isCpuRun ? 'Canlı CPU' : 'Canlı GPU',
       });
       renderPanNukeResultCard(sampleId, activeResult.tissue, d.metrics, d.pilot_summary, {
         drawnPredCount: predictionSummary.totalNuclei,
         backgroundPredCount: activeResult.backgroundPredCount,
-        runMode: 'live-gpu',
+        runMode: liveRunMode,
       });
       applyPanNukeView('prediction');
       if ($('he-export-card')) $('he-export-card').hidden = false;
-      setStatus(`${sampleId} için canlı CellViT GPU analizi tamamlandı (${fmtSec.format(Number(d.inference_seconds))} sn).`);
+      setStatus(`${sampleId} için canlı CellViT ${isCpuRun ? 'CPU' : 'GPU'} analizi tamamlandı (${fmtSec.format(Number(d.inference_seconds))} sn).`);
     } catch (err) {
       if (gen !== sessionGen) return;
       clearResultPanels();
-      setStatus(err.message || `CellViT GPU analizi başarısız (${sampleId}).`, true);
+      setStatus(err.message || `CellViT analizi başarısız (${sampleId}).`, true);
     } finally {
       gpuBusy = false;
       if (gen === sessionGen) analyzing = false;
@@ -1099,7 +1103,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
         tissue: payload.tissue || selectedPanNukeSample.tissue || 'Breast',
         dataSource: 'csmp-hub/pannuke (önceden hesaplanmış teknik pilot)',
         model: 'CellViT-256-x40-AMP (HIPT + PanNuke)',
-        device: 'WSL2 · RTX 3050 4 GB · AMP (kayıtlı koşu)',
+        device: 'Kayıtlı teknik pilot koşusu',
         runMode: 'precomputed',
         runModeLabel: 'Önceden Hesaplanmış',
         inferenceSeconds: null,
@@ -1137,7 +1141,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
   }
 
   // CMU-1-Small-Region önceden hesaplanmış önizleme yüklemesi
-  async function loadCmuPreview({ fallbackToPanNuke = false } = {}) {
+  async function loadCmuPreview() {
     if (analyzing) return;
     if (activeSampleController) {
       activeSampleController.abort();
@@ -1154,34 +1158,49 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
     setStatus('Yerel CellViT çıktısı ve orijinal CMU-1-Small-Region kesiti yükleniyor…');
 
     try {
-      const [metaRes, geoRes] = await Promise.all([
-        fetch(`${apiBase}/he-preview/metadata`, { credentials: 'include', signal: AbortSignal.timeout(15000) }),
-        fetch(`${apiBase}/he-preview/geojson`, { credentials: 'include', signal: AbortSignal.timeout(20000) }),
-      ]);
+      const metaRes = await fetch(`${apiBase}/he-preview/metadata`, {
+        credentials: 'include',
+        signal: AbortSignal.timeout(15000),
+      });
 
       const metaJson = await metaRes.json().catch(() => ({}));
       if (!metaRes.ok) throw new Error(metaJson.error || 'H&E önizleme metadatası yüklenemedi.');
-      if (!geoRes.ok) {
-        const geoErr = await geoRes.json().catch(() => ({}));
-        throw new Error(geoErr.error || GEOJSON_INVALID_MSG);
-      }
-
-      let geoData;
-      try {
-        geoData = await geoRes.json();
-      } catch {
-        throw new Error(GEOJSON_INVALID_MSG);
-      }
       if (gen !== sessionGen) return;
 
-      const summary = summarizeHeGeoJson(geoData);
-      if (summary.isEmpty) {
+      const meta = metaJson.data || {};
+      let summary = null;
+      const shouldFetchGeoJson = Boolean(meta.has_geojson && meta.urls?.geojson);
+
+      if (shouldFetchGeoJson) {
+        const geoRes = await fetch(fullUrl(meta.urls.geojson), {
+          credentials: 'include',
+          signal: AbortSignal.timeout(20000),
+        });
+        if (!geoRes.ok) {
+          const geoErr = await geoRes.json().catch(() => ({}));
+          throw new Error(geoErr.error || GEOJSON_INVALID_MSG);
+        }
+
+        let geoData;
+        try {
+          geoData = await geoRes.json();
+        } catch {
+          throw new Error(GEOJSON_INVALID_MSG);
+        }
+        if (gen !== sessionGen) return;
+
+        summary = summarizeHeGeoJson(geoData);
+        if (summary.isEmpty) {
+          summary = null;
+        }
+      }
+
+      if (!meta.urls?.original_image && !summary) {
         clearResultPanels();
-        setStatus(GEOJSON_EMPTY_MSG, false);
+        setStatus(meta.segmentation_note || 'CMU-1-Small-Region orijinal PNG görüntüsü hazır değil.', false);
         return;
       }
 
-      const meta = metaJson.data;
       const imageUrl = fullUrl(meta.urls?.original_image || '/api/he-preview/original.png');
       const imgRes = await fetch(imageUrl, { credentials: 'include', signal: AbortSignal.timeout(25000) });
       if (!imgRes.ok) {
@@ -1215,18 +1234,22 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
       const surface = $('he-stage-surface');
       if (surface) { surface.style.aspectRatio = `${imgWidth} / ${imgHeight}`; surface.classList.remove('is-patch'); }
 
+      const hasPrecomputedSummary = Boolean(summary && !summary.isEmpty);
       activeResult = {
         sampleId: meta.sample_id || 'CMU-1-Small-Region',
         tissue: 'Etiketsiz teknik demo',
         dataSource: 'OpenSlide Aperio (CMU-1-Small-Region.svs)',
-        model: 'CellViT-256-x40-AMP (HIPT + PanNuke)',
-        device: `${meta.run?.environment || 'WSL2 · RTX 3050 4 GB'} · batch_size=${meta.run?.batch_size ?? 2} · AMP`,
-        runMode: 'precomputed',
-        runModeLabel: 'Önceden Hesaplanmış',
+        model: hasPrecomputedSummary ? 'CellViT-256-x40-AMP (HIPT + PanNuke)' : 'Tam kesit segmentasyonu yok',
+        device: hasPrecomputedSummary
+          ? `${meta.run?.environment || 'Kayıtlı önizleme'} · batch_size=${meta.run?.batch_size ?? 2} · AMP`
+          : 'Salt okunur orijinal kesit önizlemesi',
+        runMode: hasPrecomputedSummary ? 'precomputed' : 'original-only',
+        runModeLabel: hasPrecomputedSummary ? 'Önceden Hesaplanmış' : 'Sadece Orijinal Kesit',
         inferenceSeconds: null,
         width: imgWidth,
         height: imgHeight,
-        predictionSummary: summary,
+        hasGeoJson: hasPrecomputedSummary,
+        predictionSummary: hasPrecomputedSummary ? summary : null,
         referenceSummary: null,
         backgroundPredCount: 0,
         metrics: null,
@@ -1236,54 +1259,59 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
       renderSelectedInfo({
         id: meta.sample_filename || 'CMU-1-Small-Region.svs',
         dims: `${imgWidth} × ${imgHeight} px`,
-        source: 'OpenSlide Aperio · etiketsiz teknik demo',
+        source: hasPrecomputedSummary
+          ? 'OpenSlide Aperio · etiketsiz teknik demo'
+          : 'OpenSlide Aperio · orijinal kesit (GeoJSON yok)',
         thumbUrl: activeThumbObjectUrl,
       });
 
       if ($('he-meta-sample')) $('he-meta-sample').textContent = `${meta.sample_filename || 'CMU-1-Small-Region.svs'} (${imgWidth} × ${imgHeight} px)`;
       if ($('he-meta-model')) $('he-meta-model').textContent = activeResult.model;
       if ($('he-meta-env')) $('he-meta-env').textContent = activeResult.device;
-      if ($('he-meta-role')) $('he-meta-role').textContent = 'Etiketsiz teknik demo (önceden hesaplanmış yerel dosya)';
+      if ($('he-meta-role')) {
+        $('he-meta-role').textContent = hasPrecomputedSummary
+          ? 'Etiketsiz teknik demo (önceden hesaplanmış yerel dosya)'
+          : 'Etiketsiz teknik önizleme (tam kesit GeoJSON mevcut değil)';
+      }
 
-      updateDistributionContext('cmu');
-      contoursVisible = true;
-      classVisibility.clear();
-      renderContoursSvg(summary);
-      renderLegendAndDistribution(summary, { backgroundPredCount: 0 });
-      renderPredictionSummary(summary);
-      renderKpiSummary({
-        summary,
-        inferenceSeconds: null,
-        runModeLabel: 'Önceden Hesaplanmış',
-      });
+      if (hasPrecomputedSummary) {
+        updateDistributionContext('cmu');
+        contoursVisible = true;
+        classVisibility.clear();
+        renderContoursSvg(summary);
+        renderLegendAndDistribution(summary, { backgroundPredCount: 0 });
+        renderPredictionSummary(summary);
+        renderKpiSummary({
+          summary,
+          inferenceSeconds: null,
+          runModeLabel: 'Önceden Hesaplanmış',
+        });
+        if ($('he-export-card')) $('he-export-card').hidden = false;
+        setStatus('');
+      } else {
+        const svg = $('he-contour-svg');
+        if (svg) svg.replaceChildren();
+        pathByClass.clear();
+        classVisibility.clear();
+        contoursVisible = false;
+        if ($('he-dist-section')) $('he-dist-section').hidden = true;
+        hidePredictionSummary();
+        if ($('he-result-metrics-card')) $('he-result-metrics-card').hidden = true;
+        if ($('he-export-card')) $('he-export-card').hidden = true;
+        setStatus(
+          meta.segmentation_note ||
+            'Orijinal CMU-1-Small-Region kesit önizlemesi yüklendi. Önceden hesaplanmış tam kesit GeoJSON konturu bu kurulumda bulunmadığından segmentasyon katmanı gösterilmemektedir; sahte kontur üretilmez.',
+          false
+        );
+      }
 
       if ($('he-viewer-empty')) $('he-viewer-empty').hidden = true;
       if ($('he-workspace')) $('he-workspace').hidden = false;
-      if ($('he-export-card')) $('he-export-card').hidden = false;
-      setStatus('');
       loaded = true;
       setZoom(1, { resetPan: true });
     } catch (err) {
       if (gen !== sessionGen) return;
       loaded = false;
-      loading = false;
-      if (fallbackToPanNuke) {
-        try {
-          if (pickerDataset !== 'pannuke') {
-            pickerDataset = 'pannuke';
-            if ($('he-picker-dataset')) $('he-picker-dataset').value = 'pannuke';
-          }
-          const catalog = await ensurePanNukeCatalog();
-          const first = catalog?.samples?.[0];
-          if (first) {
-            await selectPanNukeSample(first);
-            setStatus('CMU önizleme dosyası mevcut değil; PanNuke örneği yüklendi. Analiz için Doku Analiz Et düğmesine tıklayın.');
-            return;
-          }
-        } catch {
-          // Aşağıda genel hata mesajı gösterilir.
-        }
-      }
       clearResultPanels();
       if ($('he-workspace')) $('he-workspace').hidden = true;
       setStatus(err.message || 'H&E önizleme verileri yüklenemedi.', true);
@@ -1295,7 +1323,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
   // --- Dışa Aktarma Yardımcıları (Mevcut sonucu kullanır, modeli yeniden çalıştırmaz) ---
 
   function exportHePng() {
-    if (!activeResult) return;
+    if (!activeResult || !activeResult.predictionSummary) return;
     const baseImg = $('he-base-img');
     if (!baseImg || !baseImg.complete || !baseImg.naturalWidth) return;
 
@@ -1636,7 +1664,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
       if (key === 'he-preview') {
         const user = typeof getCurrentUser === 'function' ? getCurrentUser() : { id: 1 };
         if (user && !loaded && !loading && !selectedPanNukeSample) {
-          loadCmuPreview({ fallbackToPanNuke: true });
+          loadCmuPreview();
         }
       }
     },
