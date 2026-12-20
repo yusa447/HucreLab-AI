@@ -6,40 +6,49 @@
 
 ## Ön Koşullar (Windows)
 
-- Windows 10/11 (64-bit)
+- Windows 10/11 (64-bit) ve internet bağlantısı (ilk kurulum indirmeleri için)
 - **Node.js 24+** (Express API ve yerel frontend sunucusu)
 - **Python 3.11** (`py -3.11`, Windows CellposeDINO AI servisi)
 - **Git** (`dinov3` Python bağımlılığı için)
 - **PostgreSQL 16+** (test edilen: 18)
-- İsteğe bağlı (önerilen): **NVIDIA RTX GPU + uyumlu sürücü** (CUDA; GPU yoksa CellposeDINO otomatik CPU fallback ile çalışır)
-- H&E Doku Analizi (CellViT) için: **WSL2 + Ubuntu** ve `python3-venv` (eksikse `KURULUM.bat` açıkça uyarır ve CellposeDINO kurulumunu engellemez)
+- **NVIDIA GPU + uyumlu sürücü** (CUDA; GPU yoksa CellposeDINO otomatik CPU modunda çalışır)
+- **CellViT (H&E Doku Analizi) için:** **WSL2 + Ubuntu** (`python3-venv`) ve WSL2 CUDA desteği
 
-## Kurulum ve Çalıştırma (2 Adım)
+## Kurulum ve Çalıştırma
 
-1. **`KURULUM.bat`** dosyasını çalıştırın.
-   - Sistem gereksinimlerini kontrol eder, `.local/services.config.json` ve `backend/.env` yapılandırmasını (`backend/.env.example` şablonundan) hazırlar.
-   - `backend` bağımlılıklarını (`npm ci`) ve PostgreSQL şemasını/migration'larını (`npm run db:setup`) uygular.
-   - **CellposeDINO Windows Python ortamını** (`ai_service/.venv-cuda` veya `.venv-cpu`) proje içinde hazırlar/doğrular (dış kullanıcı klasörlerine bağımlı değildir).
-   - `cpdino-vitb` model ağırlığını (~344 MB, SHA-256 doğrulamalı) kontrol eder; yoksa indirme kaynağını belirterek kurmayı önerir.
-   - **CellViT WSL/Ubuntu Python ortamını** (`ai_service/setup-cellvit-wsl.sh` ile `$HOME/.venvs/hucrelab-cellvit` veya mevcut uyumlu WSL ortamı) ayrı olarak hazırlar/doğrular ve sonucunu `.local/services.config.json` içine yazar.
-   - İsteğe bağlı BBBC009v1/BBBC039v1 veri setlerinin ve H&E örnek klasörlerinin durumunu raporlar.
+```powershell
+git clone https://github.com/yusa447/HucreLab-AI.git
+cd HucreLab-AI
+.\KURULUM.bat
+.\BASLAT.bat
+```
 
-2. **`BASLAT.bat`** dosyasını çalıştırın.
-   - PostgreSQL bağlantısını kontrol eder; Express API (`127.0.0.1:3000`), FastAPI AI servisi (`127.0.0.1:8001`) ve Frontend sunucusunu (`127.0.0.1:5500`) başlatır.
+1. **`KURULUM.bat`**
+   - Sistem gereksinimlerini denetler; `.local/services.config.json` ve `backend/.env` yapılandırmasını (`backend/.env.example` şablonundan) hazırlar.
+   - `backend` paketlerini (`npm ci`) ve PostgreSQL şemasını/migration'larını (`npm run db:setup`) uygular.
+   - **CellposeDINO Windows Python ortamını** (`ai_service/.venv-cuda` veya `.venv-cpu`) proje içinde kurar/doğrular.
+   - **CellViT WSL/Ubuntu Python ortamını** (`ai_service/setup-cellvit-wsl.sh` ile `$HOME/.venvs/hucrelab-cellvit`) ayrı olarak kurar/doğrular. WSL, Ubuntu, `python3-venv` veya WSL CUDA eksikse açıkça bildirir; ağırlık doğrulanmamışsa CellViT'i hazır saymaz.
+   - Model ağırlıklarını ve izinli veri setlerini proje içindeki `.local/` dizinine indirip doğrular (geçerli dosyalar tekrar indirilmez).
+
+2. **`BASLAT.bat`**
+   - PostgreSQL bağlantısını kontrol eder; Express API (`127.0.0.1:3000`), FastAPI AI (`127.0.0.1:8001`) ve Frontend sunucusunu (`127.0.0.1:5500`) başlatır.
    - Hazır olduğunda tarayıcıda açılacak adres: **`http://127.0.0.1:5500/index.html`**
 
-Yardımcı betikler: `DURUM.bat` (servis durumu), `DURDUR.bat` (proje servislerini güvenli kapatma), `BASLAT_YEREL.bat` (`BASLAT.bat` tarafından çağrılan yerel başlatıcı).
+Yardımcı betikler: `DURUM.bat` (servis durumu), `DURDUR.bat` (servisleri güvenli kapatma), `BASLAT_YEREL.bat` (`BASLAT.bat` tarafından çağrılan yerel başlatıcı).
 
-## Veritabanı ve Anonim Demo Export
+## Otomatik İndirilen Model ve Veri Kaynakları
 
-- `database/schema.sql`, `database/migrations/002..007` ve `database/seed_demo_labs.sql` şemayı ve kurmaca laboratuvar kayıtlarını oluşturur.
-- `database/export-demo.sql` kişisel veri içermeyen anonim şema ve örnek laboratuvar export'udur.
-- Yerel ders demosu için `backend/.env` içinde `SEED_DEMO_ADMIN=true` seçilirse `npm run db:setup` sırasında `admin / 1234` hesabı oluşturulur (üretim/internet ortamında etkinleştirmeyin).
+| Bileşen | Kaynak | Proje İçi Konum | Not / Lisans |
+| --- | --- | --- | --- |
+| `cpdino-vitb` | Hugging Face (`mouseland/cellpose-sam`) | `.local/models/cellpose/cpdino-vitb` | SHA-256 doğrulamalı (~344 MB) |
+| `CellViT-256-x40-AMP.pth` | Zenodo (`15094831`) | `.local/models/cellvit/CellViT-256-x40-AMP.pth` | SHA-256 doğrulamalı (~179 MB) |
+| BBBC009v1 (5) / BBBC039v1 (200) | Broad Institute | `.local/datasets/` | CC0 1.0 |
+| PanNuke (200 yama, 19 doku) | Hugging Face (`csmp-hub/pannuke`, fold1) | `.local/he-datasets/pannuke/` | CC BY-NC-SA 4.0 (kayıtlı pilot 10 meme yamasına aittir) |
+| MoNuSeg 2018 (33 yama) | Resmî eğitim arşivi (Google Drive) | `.local/he-datasets/monuseg/` | CC BY-NC-SA 4.0, MD5 doğrulamalı |
+| CMU-1-Small-Region (1 kesit) | OpenSlide Aperio test arşivi | `.local/he-datasets/cmu/` | Erişilebilirse indirilir; erişilemezse arayüz PanNuke örneğiyle açılır |
 
-## İsteğe Bağlı Veri Setleri ve Entegrasyonlar
+- **Google OAuth 2.0** ve **Gemini API** isteğe bağlıdır; kendi anahtarlarınızı `backend/.env` içine yazmadığınız sürece devre dışı kalır (Nabız yerel rehberle çalışır).
+- **`admin / 1234` demo hesabı** varsayılan olarak **oluşturulmaz**. Yalnızca yerel ALMS demo kurulumunda açıkça onaylandığında (`E` yanıtı veya `KURULUM.bat -EnableDemoAdmin` / `SEED_DEMO_ADMIN=true`) oluşturulur. Üretim veya internet ortamında etkinleştirmeyin.
+- Anonim şema ve 3 kurmaca laboratuvar kaydı için: `database/export-demo.sql`.
 
-- **BBBC009v1 / BBBC039v1 (CC0 1.0):** `scripts/setup-datasets.py` ile indirilebilir.
-- **H&E Doku Veri Setleri:** `HucreLab-PanNuke-Teknik-Test` (200 galeri / 19 doku; kayıtlı teknik pilot 10 meme yaması), `HucreLab-MoNuSeg` (33 yama) ve `HucreLab-CellViT-Histoloji-Test` (1 etiketsiz CMU kesiti + `CellViT-256-x40-AMP.pth` önbelleği) proje üst klasöründe yer alıyorsa otomatik algılanır.
-- **Google OAuth ve Gemini API:** İsteğe bağlıdır; `backend/.env.example` şablonundan yapılandırılır. Yapılandırılmadığında Nabız yerel rehber modunda çalışır.
-
-Lisanslar ve üçüncü taraf bildirimleri için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) dosyasına bakın.
+Üçüncü taraf lisans bildirimleri: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import xml.etree.ElementTree as ET
+import urllib.request
 import zipfile
 
 import cv2
@@ -17,14 +18,43 @@ from PIL import Image
 from he_reference_preview import save_reference_preview
 
 ROOT = Path(__file__).resolve().parents[1]
+MONUSEG_URL = 'https://drive.usercontent.google.com/download?id=1ZgqFJomqQGNnsx7w7QBzQQMVA16lbVCA&export=download&confirm=t'
+EXPECTED_MD5 = 'dfe849bcb72daec2a78ae5ba0ad10ade'
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--zip', type=Path, default=ROOT / '.local/dataset-downloads/monuseg-training.zip')
-parser.add_argument('--output', type=Path, default=Path(os.environ.get('HE_MONUSEG_DIR', str(ROOT.parent / 'HucreLab-MoNuSeg'))))
-parser.add_argument('--limit', type=int, default=1)
+parser.add_argument('--output', type=Path, default=Path(os.environ.get('HE_MONUSEG_DIR', str(ROOT / '.local' / 'he-datasets' / 'monuseg'))))
+parser.add_argument('--limit', type=int, default=99)
 args = parser.parse_args()
-assert hashlib.md5(args.zip.read_bytes()).hexdigest() == 'dfe849bcb72daec2a78ae5ba0ad10ade'
 out = args.output.resolve()
 out.mkdir(parents=True, exist_ok=True)
+manifest_file = out / 'manifest.json'
+if manifest_file.is_file():
+    existing = json.loads(manifest_file.read_text(encoding='utf8'))
+    if len(existing) == 33 and all(
+        (out / 'samples' / r['id'] / fn).is_file()
+        for r in existing
+        for fn in ('image.png', 'inst_mask.png', 'reference-preview.png')
+    ):
+        print(f'[OK] MoNuSeg ({len(existing)} ornek) zaten hazir: {out}', flush=True)
+        raise SystemExit(0)
+
+if not args.zip.is_file():
+    args.zip.parent.mkdir(parents=True, exist_ok=True)
+    partial = args.zip.with_suffix('.part')
+    print(f'[indir] MoNuSeg egitim arsivi -> {args.zip}', flush=True)
+    req = urllib.request.Request(MONUSEG_URL, headers={'User-Agent': 'HucreLab-Setup/2.0'})
+    with urllib.request.urlopen(req, timeout=180) as resp, partial.open('wb') as dst:
+        while chunk := resp.read(1024 * 1024):
+            dst.write(chunk)
+    actual_md5 = hashlib.md5(partial.read_bytes()).hexdigest()
+    if actual_md5 != EXPECTED_MD5:
+        partial.unlink(missing_ok=True)
+        raise RuntimeError(f'MoNuSeg ZIP MD5 uyusmadi: {actual_md5} (beklenen: {EXPECTED_MD5})')
+    partial.replace(args.zip)
+
+actual_md5 = hashlib.md5(args.zip.read_bytes()).hexdigest()
+assert actual_md5 == EXPECTED_MD5, f'MoNuSeg ZIP MD5 uyusmadi: {actual_md5}'
 records = []
 rejected = []
 with zipfile.ZipFile(args.zip) as archive:

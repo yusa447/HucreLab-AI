@@ -4,7 +4,7 @@ from pathlib import Path
 from PIL import Image
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_SRC = PROJECT_ROOT.parent / "HucreLab-CellViT-Histoloji-Test" / "CMU-1-Small-Region.svs"
+DEFAULT_SRC = PROJECT_ROOT / ".local" / "he-datasets" / "cmu" / "CMU-1-Small-Region.svs"
 DEFAULT_DST = PROJECT_ROOT / ".local" / "he-preview" / "cmu-1-small-region-orig.png"
 
 

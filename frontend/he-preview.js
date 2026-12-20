@@ -1137,7 +1137,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
   }
 
   // CMU-1-Small-Region önceden hesaplanmış önizleme yüklemesi
-  async function loadCmuPreview() {
+  async function loadCmuPreview({ fallbackToPanNuke = false } = {}) {
     if (analyzing) return;
     if (activeSampleController) {
       activeSampleController.abort();
@@ -1266,6 +1266,24 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
     } catch (err) {
       if (gen !== sessionGen) return;
       loaded = false;
+      loading = false;
+      if (fallbackToPanNuke) {
+        try {
+          if (pickerDataset !== 'pannuke') {
+            pickerDataset = 'pannuke';
+            if ($('he-picker-dataset')) $('he-picker-dataset').value = 'pannuke';
+          }
+          const catalog = await ensurePanNukeCatalog();
+          const first = catalog?.samples?.[0];
+          if (first) {
+            await selectPanNukeSample(first);
+            setStatus('CMU önizleme dosyası mevcut değil; PanNuke örneği yüklendi. Analiz için Doku Analiz Et düğmesine tıklayın.');
+            return;
+          }
+        } catch {
+          // Aşağıda genel hata mesajı gösterilir.
+        }
+      }
       clearResultPanels();
       if ($('he-workspace')) $('he-workspace').hidden = true;
       setStatus(err.message || 'H&E önizleme verileri yüklenemedi.', true);
@@ -1618,7 +1636,7 @@ export function initHePreview(apiBase, { getCurrentUser } = {}) {
       if (key === 'he-preview') {
         const user = typeof getCurrentUser === 'function' ? getCurrentUser() : { id: 1 };
         if (user && !loaded && !loading && !selectedPanNukeSample) {
-          loadCmuPreview();
+          loadCmuPreview({ fallbackToPanNuke: true });
         }
       }
     },

@@ -196,7 +196,8 @@ if ($aiHealth -and $aiHealth.status -eq 'ok' -and $aiHealth.model -eq 'cpdino-vi
   if (!(Test-Path $aiPythonExe)) { throw "Python AI ortami bulunamadi: $aiPythonExe. .local/services.config.json dosyasini kontrol edin." }
   Write-Host "[..] AI Servisi ($aiPort, $($cfg.aiDevice)) baslatiliyor..."
   $aiLog = Join-Path $logDir 'ai.log'
-  $aiCmd = "cmd.exe /c `"set CELLPOSE_DEVICE=$($cfg.aiDevice)&& `"$aiPythonExe`" -m uvicorn main:app --app-dir `"$aiDir`" --host 127.0.0.1 --port $aiPort >> `"$aiLog`" 2>&1`""
+  $cellposeModelsDir = Join-Path $localDir 'models\cellpose'
+  $aiCmd = "cmd.exe /c `"set CELLPOSE_DEVICE=$($cfg.aiDevice)&& set CELLPOSE_LOCAL_MODELS_PATH=$cellposeModelsDir&& `"$aiPythonExe`" -m uvicorn main:app --app-dir `"$aiDir`" --host 127.0.0.1 --port $aiPort >> `"$aiLog`" 2>&1`""
   Start-Detached -CommandLine $aiCmd -WorkingDir $aiDir | Out-Null
   Wait-Until -TimeoutSec 45 -Label 'AI FastAPI Servisi' -LogFile $aiLog -Condition {
     $a = Test-HttpJson $aiHealthUrl

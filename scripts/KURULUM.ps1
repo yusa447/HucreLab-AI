@@ -1,7 +1,8 @@
 ﻿param(
   [switch]$AutoApprove,
   [switch]$CheckOnly,
-  [switch]$SkipDatasets
+  [switch]$SkipDatasets,
+  [switch]$EnableDemoAdmin
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -266,15 +267,21 @@ if (!(Test-Path $backendEnv)) {
   }
 }
 
-# Yerel ders demosu admin/1234 yalnizca kullanici acikca onaylarsa etkinlestirilir.
+# Yerel ALMS ders demosu admin/1234 yalnizca acikca secilirse etkinlestirilir (-AutoApprove tek basina acmaz).
 $envContent = [IO.File]::ReadAllText($backendEnv)
 if ($envContent -notmatch '(?m)^SEED_DEMO_ADMIN=') {
-  if (Confirm-Action 'Yerel ders demosu icin admin / 1234 hesabi etkinlestirilsin mi? (Sadece yerel demo icindir)') {
+  $enableDemo = $false
+  if ($EnableDemoAdmin) {
+    $enableDemo = $true
+  } elseif (!$AutoApprove) {
+    $enableDemo = Confirm-Action 'Yerel ALMS ders demosu icin admin / 1234 hesabi etkinlestirilsin mi? (Varsayilan: Hayir, sadece yerel demo icindir)'
+  }
+  if ($enableDemo) {
     $envContent = $envContent.TrimEnd() + "`nSEED_DEMO_ADMIN=true`n"
     [IO.File]::WriteAllText($backendEnv, $envContent)
-    Write-Host "[OK] SEED_DEMO_ADMIN=true eklendi."
+    Write-Host "[OK] SEED_DEMO_ADMIN=true eklendi (yalnizca yerel ALMS demosu)."
   } else {
-    Write-Host "[BILGI] Varsayilan admin demo hesabi etkinlestirilmedi."
+    Write-Host "[BILGI] Varsayilan demo admin hesabi etkinlestirilmedi (etkinlestirmek icin -EnableDemoAdmin kullanin)."
   }
 }
 
@@ -354,153 +361,178 @@ if (!$venvWorking) {
 }
 
 Write-Host ""
-Write-Host "=== 5. CellposeDINO Model Agirligi (cpdino-vitb) Kontrolu ==="
-$expectedModelSize = 343599997
-$expectedModelSha = '3ED4C06A3963AB13FF377D4E2957174AAAF637434EB031AE9931FCBFAF9A217F'
-$modelCachePath = Join-Path $env:USERPROFILE '.cellpose\models\cpdino-vitb'
-$modelOk = $false
-if (Test-Path $modelCachePath) {
-  $mItem = Get-Item $modelCachePath
-  if ($mItem.Length -eq $expectedModelSize) {
-    $mHash = (Get-FileHash -Path $modelCachePath -Algorithm SHA256).Hash.ToUpperInvariant()
-    if ($mHash -eq $expectedModelSha) {
-      $modelOk = $true
-      Write-Host "[OK] cpdino-vitb agirligi mevcut ve SHA-256 dogrulandi ($($mItem.Length) bayt): $modelCachePath"
-    } else {
-      Write-Host "[UYARI] cpdino-vitb SHA-256 uyusmuyor ($mHash). Yeniden indirilmesi onerilir."
-    }
+Write-Host "=== 5. Model Agirliklari (cpdino-vitb ve CellViT-256-x40-AMP.pth) ==="
+$cellposeModelOk = $false
+$cellvitModelOk = $false
+$modelsScript = Join-Path $root 'scripts\setup-models-and-data.py'
+$setupPy = if ($venvWorking -and (Test-Path $aiPyFull)) { $aiPyFull } elseif (Get-Command py -ErrorAction SilentlyContinue) { 'py' } else { $null }
+if ($setupPy -and (Test-Path $modelsScript)) {
+  if ($setupPy -eq 'py') {
+    $mOut = & py -3.11 $modelsScript models 2>&1
   } else {
-    Write-Host "[UYARI] cpdino-vitb dosya boyutu beklenenden farkli ($($mItem.Length) bayt)."
+    $mOut = & $setupPy $modelsScript models 2>&1
+  }
+  $mExit = $LASTEXITCODE
+  foreach ($line in $mOut) {
+    Write-Host "     $line"
+    if ("$line" -match '^MODELS_JSON=(.+)$') {
+      try {
+        $mJson = $matches[1] | ConvertFrom-Json
+        $cellposeModelOk = [bool]$mJson.cellpose.ok
+        $cellvitModelOk = [bool]$mJson.cellvit.ok
+      } catch {}
+    }
+  }
+  if ($mExit -ne 0) {
+    Write-Host "[UYARI] Bir veya daha fazla model agirligi indirilemedi/dogrulanamadi. Eksik dosyalar hazir sayilmaz."
   }
 } else {
-  Write-Host "[BILGI] cpdino-vitb agirligi yerel onbellekte bulunamadi: $modelCachePath"
-}
-
-if (!$modelOk -and $venvWorking -and (Test-Path $aiPyFull)) {
-  Write-Host "[BILGI] Kaynak: Cellpose upstream (MouseLand/cellpose / Hugging Face, yaklasik 344 MB)."
-  if (Confirm-Action 'cpdino-vitb model agirligi simdi indirilip SHA-256 dogrulansin mi?') {
-    $prevDev = $env:CELLPOSE_DEVICE
-    try {
-      $env:CELLPOSE_DEVICE = 'cpu'
-      & $aiPyFull -c "import hashlib; from pathlib import Path; from cellpose import models; m = models.CellposeModel(gpu=False, pretrained_model='cpdino-vitb'); p = Path(m.pretrained_model); h = hashlib.sha256(p.read_bytes()).hexdigest().upper(); print('MODEL_PATH:', p, 'SIZE:', p.stat().st_size, 'SHA256:', h); assert h == '$expectedModelSha', 'SHA-256 mismatch'"
-      if ($LASTEXITCODE -eq 0) {
-        $modelOk = $true
-        Write-Host "[OK] cpdino-vitb indirildi ve SHA-256 dogrulandi."
-      } else {
-        Write-Host "[UYARI] cpdino-vitb indirilemedi veya dogrulanamadi. Ilk analiz isteginde tekrar denenecektir."
-      }
-    } finally {
-      $env:CELLPOSE_DEVICE = $prevDev
-    }
-  } else {
-    Write-Host "[ATLANDI] cpdino-vitb ilk analiz isteginde otomatik indirilecektir (internet gerekir)."
-  }
+  Write-Host "[UYARI] Python veya scripts\setup-models-and-data.py bulunamadi; model agirliklari dogrulanamadi."
 }
 
 Write-Host ""
 Write-Host "=== 6. CellViT WSL/Ubuntu Python Ortami (H&E Doku Analizi) ==="
-$heWslReady = $false
+$heWslVenvOk = $false
 $heWslPythonResolved = $null
 $wslCmd = Get-Command wsl.exe -ErrorAction SilentlyContinue
 if (!$wslCmd) {
-  Write-Host "[UYARI] WSL (wsl.exe) bulunamadi. CellViT (H&E Doku Analizi) kurulumu yapilamadi."
-  Write-Host "        WSL2 ve Ubuntu kurup Windows'u yeniden baslattiktan sonra KURULUM.bat dosyasini tekrar calistirin."
+  Write-Host "[EKSIK ON KOSUL] WSL (wsl.exe) bulunamadi."
+  Write-Host "                 Cozum: Yonetici PowerShell'de 'wsl --install -d Ubuntu-24.04' calistirip bilgisayari yeniden baslatin."
 } else {
-  $wslProbe = (& wsl.exe -e sh -c "echo WSL_OK" 2>&1) -join ' '
-  if ($LASTEXITCODE -ne 0 -or $wslProbe -notmatch 'WSL_OK') {
-    Write-Host "[UYARI] WSL2/Ubuntu hazir degil veya yeniden baslatma gerektiriyor."
-    Write-Host "        Cikti: $wslProbe"
-    Write-Host "        CellViT testi gecmis sayilmaz. WSL2/Ubuntu hazir olunca KURULUM.bat dosyasini tekrar calistirin."
+  $distroRaw = (& wsl.exe -l -q 2>&1)
+  $distroList = @($distroRaw | ForEach-Object { ($_ -replace "`0", '').Trim() } | Where-Object { $_ -and $_ -notmatch '^docker-desktop' })
+  if ($LASTEXITCODE -ne 0 -or $distroList.Count -eq 0) {
+    Write-Host "[EKSIK ON KOSUL] WSL kurulu ancak Ubuntu/Linux dagitimi bulunamadi."
+    Write-Host "                 Cozum: 'wsl --install -d Ubuntu-24.04' ile Ubuntu kurup Windows'u yeniden baslatin."
   } else {
-    $shWin = Join-Path $aiDir 'setup-cellvit-wsl.sh'
-    $shResolved = [IO.Path]::GetFullPath($shWin)
-    if ($shResolved -match '^([A-Za-z]):[\\/](.*)$') {
-      $shWsl = "/mnt/$($matches[1].ToLower())/$($matches[2].Replace('\','/'))"
-    } else {
-      $shWsl = $shResolved.Replace('\','/')
+    $hasUbuntu = @($distroList | Where-Object { $_ -match 'Ubuntu' }).Count -gt 0
+    Write-Host "[OK] WSL dagitimi algilandi: $($distroList -join ', ')"
+    if (!$hasUbuntu) {
+      Write-Host "[BILGI] Ubuntu disinda bir Linux dagitimi bulundu; varsayilan WSL dagitimi kullanilacak."
     }
-    Write-Host "[..] WSL/Ubuntu icinde CellViT ortami dogrulaniyor/hazirlaniyor..."
-    $shOut = & wsl.exe -e bash "$shWsl" 2>&1
-    $shExit = $LASTEXITCODE
-    foreach ($line in $shOut) { Write-Host "     $line" }
-    if ($shExit -eq 0) {
-      foreach ($line in $shOut) {
-        if ("$line" -match '^CELLVIT_WSL_PYTHON=(.+)$') {
-          $heWslPythonResolved = $matches[1].Trim()
-        }
-      }
-      if ($heWslPythonResolved) {
-        $heWslReady = $true
-        if (Test-Path $configPath) {
-          $wCfg = Get-Content $configPath -Raw | ConvertFrom-Json
-          if ($wCfg.PSObject.Properties['heWslPython']) {
-            $wCfg.heWslPython = $heWslPythonResolved
-          } else {
-            $wCfg | Add-Member -NotePropertyName 'heWslPython' -NotePropertyValue $heWslPythonResolved
-          }
-          ($wCfg | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
-        }
-        Write-Host "[OK] CellViT WSL Python ortami kaydedildi: $heWslPythonResolved"
-      } else {
-        Write-Host "[UYARI] CellViT WSL betigi basarili dondu ancak Python yolu alinamadi."
-      }
+    $wslProbe = (& wsl.exe -e sh -c "echo WSL_OK" 2>&1) -join ' '
+    if ($LASTEXITCODE -ne 0 -or $wslProbe -notmatch 'WSL_OK') {
+      Write-Host "[EKSIK ON KOSUL] WSL2/Ubuntu su an baslatilamiyor veya yeniden baslatma gerektiriyor."
+      Write-Host "                 Cikti: $wslProbe"
     } else {
-      Write-Host "[UYARI] CellViT WSL ortami kurulamadi veya CUDA dogrulanamadi (exit=$shExit)."
-      Write-Host "        CellposeDINO kullanilabilir; CellViT H&E canli analizi icin WSL/CUDA ortamini tamamlayin."
+      $shWin = Join-Path $aiDir 'setup-cellvit-wsl.sh'
+      $shResolved = [IO.Path]::GetFullPath($shWin)
+      if ($shResolved -match '^([A-Za-z]):[\\/](.*)$') {
+        $shWsl = "/mnt/$($matches[1].ToLower())/$($matches[2].Replace('\','/'))"
+      } else {
+        $shWsl = $shResolved.Replace('\','/')
+      }
+      Write-Host "[..] WSL/Ubuntu icinde CellViT ortami dogrulaniyor/hazirlaniyor..."
+      $prevWslEnv = $env:WSLENV
+      try {
+        if ($env:CELLVIT_VENV_DIR) {
+          $env:WSLENV = if ($prevWslEnv) { "${prevWslEnv}:CELLVIT_VENV_DIR/u" } else { "CELLVIT_VENV_DIR/u" }
+        }
+        $shOut = & wsl.exe -e bash "$shWsl" 2>&1
+        $shExit = $LASTEXITCODE
+      } finally {
+        $env:WSLENV = $prevWslEnv
+      }
+      foreach ($line in $shOut) { Write-Host "     $line" }
+      if ($shExit -eq 0) {
+        foreach ($line in $shOut) {
+          if ("$line" -match '^CELLVIT_WSL_PYTHON=(.+)$') {
+            $heWslPythonResolved = $matches[1].Trim()
+          }
+        }
+        if ($heWslPythonResolved) {
+          $heWslVenvOk = $true
+          if (Test-Path $configPath) {
+            $wCfg = Get-Content $configPath -Raw | ConvertFrom-Json
+            if ($wCfg.PSObject.Properties['heWslPython']) {
+              $wCfg.heWslPython = $heWslPythonResolved
+            } else {
+              $wCfg | Add-Member -NotePropertyName 'heWslPython' -NotePropertyValue $heWslPythonResolved
+            }
+            ($wCfg | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
+          }
+          Write-Host "[OK] CellViT WSL Python ortami kaydedildi: $heWslPythonResolved"
+        } else {
+          Write-Host "[UYARI] CellViT WSL betigi basarili dondu ancak Python yolu alinamadi."
+        }
+      } else {
+        Write-Host "[EKSIK ON KOSUL] CellViT WSL ortami kurulamadi veya WSL CUDA dogrulanamadi (exit=$shExit)."
+        Write-Host "                 Yukaridaki [HATA] satirindaki eksik on kosulu (python3-venv veya NVIDIA WSL CUDA) giderin."
+      }
     }
   }
 }
 
-$parentDir = Split-Path -Parent $root
-$siblingCache = Join-Path $parentDir 'HucreLab-CellViT-Histoloji-Test\model-cache\CellViT-256-x40-AMP.pth'
-$localCache = Join-Path $localDir 'cellvit-cache\CellViT-256-x40-AMP.pth'
-if (Test-Path $siblingCache) {
-  Write-Host "[OK] CellViT agirligi onbellekte bulundu: $siblingCache"
-} elseif (Test-Path $localCache) {
-  Write-Host "[OK] CellViT agirligi proje onbelleginde bulundu: $localCache"
-} else {
-  Write-Host "[BILGI] CellViT-256-x40-AMP.pth (~179 MB) henuz onbellekte degil; kaynak: TIO-IKIM/CellViT (ilk canli H&E analizinde indirilir)."
+$heFullyReady = $heWslVenvOk -and $cellvitModelOk
+if ($heWslVenvOk -and !$cellvitModelOk) {
+  Write-Host "[UYARI] CellViT Python paketleri kurulu ancak CellViT-256-x40-AMP.pth agirligi hazir degil; model HAZIR sayilmiyor."
 }
 
 Write-Host ""
-Write-Host "=== 7. Opsiyonel Veri Setleri Durumu ==="
+Write-Host "=== 7. Demo Veri Setleri (.local/datasets ve .local/he-datasets) ==="
+$bbbcOk = $false
+$pnCount = 0
+$mnCount = 0
+$cmuCount = 0
 $dsManifest = Join-Path $localDir 'datasets\manifest.json'
-if (Test-Path $dsManifest) {
-  Write-Host "[OK] BBBC009v1 / BBBC039v1 veri seti manifesti mevcut: .local/datasets/manifest.json"
-} else {
-  Write-Host "[BILGI] BBBC009v1 (5 DIC, CC0) ve BBBC039v1 (200 floresan, CC0) henuz indirilmedi."
-  Write-Host "        Kaynaklar: https://data.broadinstitute.org/bbbc/BBBC009/ ve BBBC039/"
-  if ($SkipDatasets) {
-    Write-Host "[ATLANDI] -SkipDatasets secenegi nedeniyle BBBC indirmesi atlandi. Daha sonra: scripts\setup-datasets.py"
-  } elseif ($venvWorking -and (Test-Path $aiPyFull) -and (Confirm-Action 'BBBC009v1 ve BBBC039v1 simdi indirilsin mi? (CC0 1.0, yaklasik 120 MB)')) {
+if ($SkipDatasets) {
+  Write-Host "[ATLANDI] -SkipDatasets secenegi nedeniyle veri seti hazirligi atlandi."
+  if (Test-Path $dsManifest) { $bbbcOk = $true }
+  $pnM = Join-Path $localDir 'he-datasets\pannuke\manifest.json'
+  $mnM = Join-Path $localDir 'he-datasets\monuseg\manifest.json'
+  $cmuP = Join-Path $localDir 'he-preview\cmu-1-small-region-orig.png'
+  if (Test-Path $pnM) { try { $pnCount = (Get-Content $pnM -Raw | ConvertFrom-Json).Count } catch {} }
+  if (Test-Path $mnM) { try { $mnCount = (Get-Content $mnM -Raw | ConvertFrom-Json).Count } catch {} }
+  if (Test-Path $cmuP) { $cmuCount = 1 }
+} elseif ($venvWorking -and (Test-Path $aiPyFull)) {
+  # 7a. BBBC009v1 (5 DIC) + BBBC039v1 (200 floresan)
+  if (Test-Path $dsManifest) {
+    $bbbcOk = $true
+    Write-Host "[OK] BBBC009v1 / BBBC039v1 manifesti zaten hazir: .local/datasets/manifest.json"
+  } else {
+    Write-Host "[..] BBBC009v1 ve BBBC039v1 hazirlaniyor (Broad Institute, CC0 1.0)..."
     & $aiPyFull (Join-Path $root 'scripts\setup-datasets.py')
     if ($LASTEXITCODE -eq 0 -and (Test-Path $dsManifest)) {
-      Write-Host "[OK] BBBC veri setleri indirildi ve manifest hazirlandi."
+      $bbbcOk = $true
+      Write-Host "[OK] BBBC veri setleri hazirlandi: .local/datasets/"
     } else {
-      Write-Host "[UYARI] BBBC veri seti kurulumu tamamlanamadi; uygulama ornek goruntu ile calismaya devam eder."
+      Write-Host "[UYARI] BBBC veri setleri hazirlanamadi; uygulama gomulu ornek goruntu ile calismaya devam eder."
     }
-  } else {
-    Write-Host "[ATLANDI] BBBC veri setleri daha sonra scripts\setup-datasets.py ile kurulabilir."
   }
-}
 
-$heDirs = @('HucreLab-PanNuke-Teknik-Test', 'HucreLab-MoNuSeg', 'HucreLab-CellViT-Histoloji-Test')
-$missingHe = @()
-foreach ($hd in $heDirs) {
-  if (Test-Path (Join-Path $parentDir $hd)) {
-    Write-Host "[OK] Opsiyonel H&E veri klasoru bulundu: ..\$hd"
-  } else {
-    $missingHe += $hd
+  # 7b. PanNuke parquet okuma icin polars (yalnizca eksikse kurulur)
+  & $aiPyFull -c "import polars" 2>&1 | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "[..] PanNuke veri hazirligi icin polars paketi kuruluyor (PyPI)..."
+    & $aiPyFull -m pip install "polars>=1.0"
+    if ($LASTEXITCODE -ne 0) {
+      Write-Host "[UYARI] polars kurulamadi; PanNuke katalogu indirilemeyebilir."
+    }
   }
-}
-if ($missingHe.Count -gt 0) {
-  Write-Host "[BILGI] Opsiyonel H&E veri klasorleri eksik: $($missingHe -join ', ')"
+
+  # 7c. H&E veri setleri (PanNuke 200, MoNuSeg 33, best-effort CMU)
+  Write-Host "[..] H&E veri setleri (.local/he-datasets) hazirlaniyor/dogrulaniyor..."
+  $heOut = & $aiPyFull $modelsScript he-datasets 2>&1
+  foreach ($line in $heOut) {
+    Write-Host "     $line"
+    if ("$line" -match '^HE_DATASETS_JSON=(.+)$') {
+      try {
+        $hJson = $matches[1] | ConvertFrom-Json
+        $pnCount = [int]$hJson.pannuke
+        $mnCount = [int]$hJson.monuseg
+        $cmuCount = [int]$hJson.cmu
+      } catch {}
+    }
+  }
+} else {
+  Write-Host "[UYARI] Windows Python AI ortami hazir olmadigi icin veri setleri indirilemedi."
 }
 
 Write-Host ""
 Write-Host "=== Kurulum Ozeti ==="
-Write-Host "- CellposeDINO (Windows) : $(if ($venvWorking) { "HAZIR ($aiPyRef)" } else { 'EKSIK' })"
-Write-Host "- CellViT (WSL/Ubuntu)   : $(if ($heWslReady) { "HAZIR ($heWslPythonResolved)" } else { 'EKSIK / DOGRULANAMADI' })"
+Write-Host "- CellposeDINO (Windows) : $(if ($venvWorking -and $cellposeModelOk) { "HAZIR ($aiPyRef + .local/models/cellpose/cpdino-vitb)" } elseif ($venvWorking) { 'ORTAM HAZIR, AGIRLIK EKSIK' } else { 'EKSIK' })"
+Write-Host "- CellViT (WSL/Ubuntu)   : $(if ($heFullyReady) { "HAZIR ($heWslPythonResolved + .local/models/cellvit/CellViT-256-x40-AMP.pth)" } elseif ($heWslVenvOk) { 'ORTAM HAZIR, AGIRLIK EKSIK' } else { 'EKSIK / ON KOSUL GEREKLI' })"
+Write-Host "- Veri Setleri (.local)  : BBBC=$(if($bbbcOk){'HAZIR'}else{'EKSIK'}) | PanNuke=$pnCount | MoNuSeg=$mnCount | CMU=$cmuCount"
 Write-Host "- Uygulamayi baslatmak   : BASLAT.bat (veya BASLAT_YEREL.bat)"
 Write-Host "- Internet modu icin     : BASLAT_INTERNET.bat (istege bagli)"
 Write-Host "- Durdurmak icin         : DURDUR.bat"

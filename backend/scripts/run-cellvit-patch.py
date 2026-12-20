@@ -134,6 +134,9 @@ def main() -> int:
         return 1
 
     os.environ["CELLVIT_CACHE"] = str(cache_dir)
+    weights_file = cache_dir / "CellViT-256-x40-AMP.pth"
+    if not weights_file.is_file() or weights_file.stat().st_size == 0:
+        raise RuntimeError(f"CellViT ağırlık dosyası bulunamadı: {weights_file}. Önce KURULUM.bat çalıştırın.")
 
     from cellvit.inference.inference import CellViTInference
     from cellvit.utils.ressource_manager import SystemConfiguration
@@ -225,6 +228,9 @@ def main() -> int:
         "height": height,
         "run_mode": "live-gpu",
         "model": "CellViT-256-x40-AMP (HIPT + PanNuke)",
+        "python_executable": sys.executable,
+        "weights_path": str(weights_file.resolve()),
+        "sample_image_path": str(img_path.resolve()),
         "device": f"WSL2 · {device_name} · AMP",
         "cuda_device": str(actual_device),
         "gpu_name": gpu_name,

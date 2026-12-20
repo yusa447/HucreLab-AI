@@ -1,0 +1,192 @@
+{
+    "title":  "10 meme dokusu yamasında teknik pilot",
+    "disclaimer":  "Teknik pilot ölçümüdür. Hazır CellViT-256-x40-AMP checkpoint\u0027inin PanNuke katmanları üzerindeki eğitim kapsamı doğrulanmadığı için bu sonuçlar bağımsız test veya klinik başarı iddiası değildir.",
+    "dataset":  {
+                    "source":  "Hugging Face csmp-hub/pannuke",
+                    "split":  "fold1",
+                    "samples":  [
+                                    "fold1_00000",
+                                    "fold1_00001",
+                                    "fold1_00002",
+                                    "fold1_00003",
+                                    "fold1_00004",
+                                    "fold1_00005",
+                                    "fold1_00006",
+                                    "fold1_00007",
+                                    "fold1_00008",
+                                    "fold1_00009"
+                                ],
+                    "image_shape":  [
+                                        256,
+                                        256
+                                    ],
+                    "iou_threshold":  0.5,
+                    "matching_method":  "Exact max-cardinality then max-total-IoU bipartite matching (class-agnostic)"
+                },
+    "class_mapping":  {
+                          "reference_csmp_hub_pannuke":  {
+                                                             "0":  "Background",
+                                                             "1":  "Neoplastic",
+                                                             "2":  "Inflammatory",
+                                                             "3":  "Connective",
+                                                             "4":  "Dead",
+                                                             "5":  "Epithelial"
+                                                         },
+                          "prediction_cellvit_pannuke":  {
+                                                             "0":  "Background",
+                                                             "1":  "Neoplastic",
+                                                             "2":  "Inflammatory",
+                                                             "3":  "Connective",
+                                                             "4":  "Dead",
+                                                             "5":  "Epithelial"
+                                                         },
+                          "missing_classes_in_10_ref_samples":  [
+                                                                    "Dead",
+                                                                    "Epithelial"
+                                                                ],
+                          "unknown_or_background_nucleus_labels":  [
+                                                                       {
+                                                                           "image_id":  "fold1_00002",
+                                                                           "side":  "prediction",
+                                                                           "nucleus_id":  14,
+                                                                           "raw_type":  0
+                                                                       }
+                                                                   ],
+                          "matched_unknown_ref_count":  0,
+                          "matched_unknown_pred_count":  0
+                      },
+    "detection_totals":  {
+                             "total_ref_nuclei":  96,
+                             "total_pred_nuclei":  113,
+                             "tp":  81,
+                             "fp":  32,
+                             "fn":  15,
+                             "tp_plus_fn_equals_ref":  true,
+                             "tp_plus_fp_equals_pred":  true,
+                             "precision":  0.716814,
+                             "recall":  0.84375,
+                             "f1":  0.77512,
+                             "mean_matched_iou":  0.7902
+                         },
+    "classification_on_matched":  {
+                                      "denominator_matched_tp":  81,
+                                      "correct":  69,
+                                      "incorrect":  12,
+                                      "accuracy":  0.851852,
+                                      "end_to_end_matched_and_correct_over_all_ref":  {
+                                                                                          "numerator":  69,
+                                                                                          "denominator_all_ref":  96,
+                                                                                          "ratio":  0.71875
+                                                                                      },
+                                      "confusion_matrix_rows_true_cols_pred":  {
+                                                                                   "Neoplastic":  {
+                                                                                                      "Neoplastic":  39,
+                                                                                                      "Inflammatory":  1,
+                                                                                                      "Connective":  5,
+                                                                                                      "Dead":  0,
+                                                                                                      "Epithelial":  0
+                                                                                                  },
+                                                                                   "Inflammatory":  {
+                                                                                                        "Neoplastic":  0,
+                                                                                                        "Inflammatory":  9,
+                                                                                                        "Connective":  0,
+                                                                                                        "Dead":  0,
+                                                                                                        "Epithelial":  0
+                                                                                                    },
+                                                                                   "Connective":  {
+                                                                                                      "Neoplastic":  6,
+                                                                                                      "Inflammatory":  0,
+                                                                                                      "Connective":  21,
+                                                                                                      "Dead":  0,
+                                                                                                      "Epithelial":  0
+                                                                                                  },
+                                                                                   "Dead":  {
+                                                                                                "Neoplastic":  0,
+                                                                                                "Inflammatory":  0,
+                                                                                                "Connective":  0,
+                                                                                                "Dead":  0,
+                                                                                                "Epithelial":  0
+                                                                                            },
+                                                                                   "Epithelial":  {
+                                                                                                      "Neoplastic":  0,
+                                                                                                      "Inflammatory":  0,
+                                                                                                      "Connective":  0,
+                                                                                                      "Dead":  0,
+                                                                                                      "Epithelial":  0
+                                                                                                  }
+                                                                               },
+                                      "per_class":  {
+                                                        "Neoplastic":  {
+                                                                           "ref_total_all_nuclei":  55,
+                                                                           "pred_total_all_nuclei":  56,
+                                                                           "matched_support_true":  45,
+                                                                           "matched_pred_count":  45,
+                                                                           "tp":  39,
+                                                                           "fp":  6,
+                                                                           "fn":  6,
+                                                                           "precision":  0.866667,
+                                                                           "recall":  0.866667,
+                                                                           "f1":  0.866667
+                                                                       },
+                                                        "Inflammatory":  {
+                                                                             "ref_total_all_nuclei":  10,
+                                                                             "pred_total_all_nuclei":  11,
+                                                                             "matched_support_true":  9,
+                                                                             "matched_pred_count":  10,
+                                                                             "tp":  9,
+                                                                             "fp":  1,
+                                                                             "fn":  0,
+                                                                             "precision":  0.9,
+                                                                             "recall":  1.0,
+                                                                             "f1":  0.947368
+                                                                         },
+                                                        "Connective":  {
+                                                                           "ref_total_all_nuclei":  31,
+                                                                           "pred_total_all_nuclei":  45,
+                                                                           "matched_support_true":  27,
+                                                                           "matched_pred_count":  26,
+                                                                           "tp":  21,
+                                                                           "fp":  5,
+                                                                           "fn":  6,
+                                                                           "precision":  0.807692,
+                                                                           "recall":  0.777778,
+                                                                           "f1":  0.792453
+                                                                       },
+                                                        "Dead":  {
+                                                                     "ref_total_all_nuclei":  0,
+                                                                     "pred_total_all_nuclei":  0,
+                                                                     "matched_support_true":  0,
+                                                                     "matched_pred_count":  0,
+                                                                     "tp":  0,
+                                                                     "fp":  0,
+                                                                     "fn":  0,
+                                                                     "precision":  "hesaplanamadı",
+                                                                     "recall":  "hesaplanamadı",
+                                                                     "f1":  "hesaplanamadı"
+                                                                 },
+                                                        "Epithelial":  {
+                                                                           "ref_total_all_nuclei":  0,
+                                                                           "pred_total_all_nuclei":  0,
+                                                                           "matched_support_true":  0,
+                                                                           "matched_pred_count":  0,
+                                                                           "tp":  0,
+                                                                           "fp":  0,
+                                                                           "fn":  0,
+                                                                           "precision":  "hesaplanamadı",
+                                                                           "recall":  "hesaplanamadı",
+                                                                           "f1":  "hesaplanamadı"
+                                                                       }
+                                                    }
+                                  },
+    "unit_tests":  {
+                       "identical_masks":  "PASS (TP=2, FP=0, FN=0, IoU=1.0)",
+                       "non_overlapping_masks":  "PASS (TP=0, FP=2, FN=2)",
+                       "two_preds_same_ref_tie":  "PASS (1 matched at IoU=0.50, 1 FP)",
+                       "cardinality_and_tiebreak":  "PASS (TP=2, FP=1, FN=0)"
+                   },
+    "output_files":  {
+                         "per_image_metrics_csv":  "per_image_metrics.csv",
+                         "matched_pairs_csv":  "matched_pairs.csv",
+                         "evaluation_summary_json":  "evaluation_summary.json"
+                     }
+}

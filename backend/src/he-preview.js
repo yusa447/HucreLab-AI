@@ -9,13 +9,12 @@ const execFileAsync = promisify(execFile);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(__dirname, '../..');
-const DEFAULT_HE_PREVIEW_DIR = path.resolve(PROJECT_ROOT, '..', 'HucreLab-CellViT-Histoloji-Test');
-const DEFAULT_HE_PANNUKE_DIR = path.resolve(PROJECT_ROOT, '..', 'HucreLab-PanNuke-Teknik-Test');
-const SIBLING_CELLVIT_CACHE_DIR = path.resolve(PROJECT_ROOT, '..', 'HucreLab-CellViT-Histoloji-Test', 'model-cache');
-const DEFAULT_CELLVIT_CACHE_DIR = fs.existsSync(SIBLING_CELLVIT_CACHE_DIR)
-  ? SIBLING_CELLVIT_CACHE_DIR
-  : path.resolve(PROJECT_ROOT, '.local', 'cellvit-cache');
+const DEFAULT_HE_PREVIEW_DIR = path.resolve(PROJECT_ROOT, '.local', 'he-datasets', 'cmu');
+const DEFAULT_HE_PANNUKE_DIR = path.resolve(PROJECT_ROOT, '.local', 'he-datasets', 'pannuke');
+const DEFAULT_HE_MONUSEG_DIR = path.resolve(PROJECT_ROOT, '.local', 'he-datasets', 'monuseg');
+const DEFAULT_CELLVIT_CACHE_DIR = path.resolve(PROJECT_ROOT, '.local', 'models', 'cellvit');
 const DEFAULT_CACHE_DIR = path.resolve(PROJECT_ROOT, '.local', 'he-preview');
+const RECORDED_PANNUKE_PILOT_DIR = path.resolve(PROJECT_ROOT, 'experiments', 'evaluation', 'pannuke-pilot');
 const SERVICES_CONFIG_PATH = path.resolve(PROJECT_ROOT, '.local', 'services.config.json');
 
 let cachedAutoWslPython = null;
@@ -36,7 +35,7 @@ function resolveWslPython(explicitPath = '') {
   try {
     const found = execFileSync(
       'wsl',
-      ['-e', 'bash', '-lc', 'for p in "$HOME/.venvs/hucrelab-cellvit/bin/python" "$HOME/.venvs/cellvit-test/bin/python"; do [ -x "$p" ] && printf "%s" "$p" && exit 0; done; command -v python3 || true'],
+      ['-e', 'bash', '-lc', 'if [ -x "$HOME/.venvs/hucrelab-cellvit/bin/python" ]; then printf "%s" "$HOME/.venvs/hucrelab-cellvit/bin/python"; else command -v python3 || true; fi'],
       { encoding: 'utf8', timeout: 10000, windowsHide: true }
     ).trim();
     cachedAutoWslPython = found || 'python3';
@@ -309,7 +308,7 @@ function toNumberOrNull(v) {
 export function createHePreviewRoutes({
   previewDir = process.env.HE_PREVIEW_DIR || DEFAULT_HE_PREVIEW_DIR,
   pannukeDir = process.env.HE_PANNUKE_DIR || DEFAULT_HE_PANNUKE_DIR,
-  monusegDir = process.env.HE_MONUSEG_DIR || path.resolve(PROJECT_ROOT, '..', 'HucreLab-MoNuSeg'),
+  monusegDir = process.env.HE_MONUSEG_DIR || DEFAULT_HE_MONUSEG_DIR,
   cellvitCacheDir = process.env.HE_CELLVIT_CACHE_DIR || DEFAULT_CELLVIT_CACHE_DIR,
   wslPython = '',
   cacheDir = process.env.HE_PREVIEW_CACHE_DIR || DEFAULT_CACHE_DIR,
@@ -348,8 +347,14 @@ export function createHePreviewRoutes({
     if (!['pannuke', 'monuseg'].includes(datasetId)) return null;
     const datasetRoot = datasetId === 'monuseg' ? monusegRoot : pannukeRoot;
     const manifestPath = path.join(datasetRoot, 'manifest.json');
-    const metricsCsvPath = path.join(datasetRoot, 'cikti-teknik-test', 'per_image_metrics.csv');
-    const summaryJsonPath = path.join(datasetRoot, 'cikti-teknik-test', 'evaluation_summary.json');
+    const localCsv = path.join(datasetRoot, 'cikti-teknik-test', 'per_image_metrics.csv');
+    const localSummary = path.join(datasetRoot, 'cikti-teknik-test', 'evaluation_summary.json');
+    const metricsCsvPath = datasetId === 'pannuke'
+      ? (isReadableNonEmptyFile(localCsv) ? localCsv : path.join(RECORDED_PANNUKE_PILOT_DIR, 'per_image_metrics.csv'))
+      : localCsv;
+    const summaryJsonPath = datasetId === 'pannuke'
+      ? (isReadableNonEmptyFile(localSummary) ? localSummary : path.join(RECORDED_PANNUKE_PILOT_DIR, 'evaluation_summary.json'))
+      : localSummary;
     if (!isReadableNonEmptyFile(manifestPath)) {
       return null;
     }
@@ -469,7 +474,7 @@ export function createHePreviewRoutes({
     const { svsPath, geojsonPath, refPngPath, logPath, origPngPath } = resolveArtifacts();
     if (!fs.existsSync(svsPath) || !fs.existsSync(geojsonPath)) {
       return res.status(404).json({
-        error: 'Yerel H&E önizleme dosyaları bulunamadı. HucreLab-CellViT-Histoloji-Test klasörünü kontrol edin.',
+        error: 'CMU-1-Small-Region yerel önizleme dosyaları (.local/he-datasets/cmu) mevcut değil.',
       });
     }
 
@@ -583,7 +588,7 @@ export function createHePreviewRoutes({
     }
     if (!catalog || !catalog.samples.length) {
       return res.status(404).json({
-        error: 'Yerel PanNuke teknik pilot klasörü (HucreLab-PanNuke-Teknik-Test) veya sonuç dosyaları bulunamadı.',
+        error: `Yerel ${req.params.datasetId} veri seti (.local/he-datasets/${req.params.datasetId}) henüz hazırlanmamış. KURULUM.bat çalıştırın.`,
       });
     }
     const tissues = [...new Set(catalog.samples.map(s => s.tissue))].sort();

@@ -9,6 +9,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageOps
 import torch
+
+_DEFAULT_CELLPOSE_MODELS = Path(__file__).resolve().parents[1] / ".local" / "models" / "cellpose"
+os.environ.setdefault("CELLPOSE_LOCAL_MODELS_PATH", str(_DEFAULT_CELLPOSE_MODELS))
 from cellpose import models
 
 MAX_BYTES = 5 * 1024 * 1024
@@ -77,6 +80,7 @@ class Segmenter:
             torch.set_num_threads(min(4, os.cpu_count() or 1))
         self.verify_hash = os.getenv("CELLPOSE_VERIFY_SHA256", "1") != "0"
         self.model = None
+        self.model_path = None
         self.model_sha256 = None
         self.lock = threading.Lock()
         # 1 aktif + en fazla 1 bekleyen istek; sinirsiz kuyruk olusmasini engeller.
@@ -99,6 +103,7 @@ class Segmenter:
                 self.model = None
                 raise RuntimeError("Model ağırlık SHA-256 doğrulaması başarısız.")
             self.model_sha256 = digest
+        self.model_path = str(model_path.resolve())
 
     def analyze(self, rgb):
         with self.lock:
@@ -135,6 +140,7 @@ class Segmenter:
         overlay[fg] = (rgb[fg].astype(np.float32) * 0.40 + palette[masks[fg]] * 0.60).astype(np.uint8)
         return {
             "model": MODEL_NAME,
+            "model_path": self.model_path,
             "device": device,
             "cell_count": int(len(labels)),
             "width": int(rgb.shape[1]),

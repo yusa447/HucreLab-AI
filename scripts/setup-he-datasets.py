@@ -57,7 +57,14 @@ def pannuke(output):
     output = output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     manifest_path = output / 'manifest.json'
-    old = json.loads(manifest_path.read_text()) if manifest_path.exists() else []
+    old = json.loads(manifest_path.read_text(encoding='utf8')) if manifest_path.exists() else []
+    if len(old) == 200 and all(
+        (output / 'samples' / r['id'] / fn).is_file()
+        for r in old
+        for fn in ('image.png', 'inst_mask.png', 'type_mask.png', 'reference-preview.png')
+    ):
+        print(f'[OK] PanNuke ({len(old)} ornek) zaten hazir: {output}', flush=True)
+        return
     if manifest_path.exists() and not (output / 'manifest-before-200.json').exists():
         (output / 'manifest-before-200.json').write_bytes(manifest_path.read_bytes())
     cache = ROOT / '.local/dataset-downloads'
@@ -66,10 +73,19 @@ def pannuke(output):
     url = f'{SOURCE}/resolve/{REVISION}/fold_1.parquet'
     if not parquet.exists():
         partial = parquet.with_suffix('.part')
+        print(f'[indir] PanNuke fold_1.parquet -> {parquet}', flush=True)
         with request(url) as response, partial.open('wb') as target:
             while chunk := response.read(1024 * 1024):
                 target.write(chunk)
+        p_hash = hashlib.sha256(partial.read_bytes()).hexdigest()
+        if p_hash != 'b9e40907a07c59768c674d142ea80b4dd867b29bc70dcb0f8bef4e9c446b9a79':
+            partial.unlink(missing_ok=True)
+            raise RuntimeError(f'PanNuke parquet SHA-256 uyusmadi: {p_hash}')
         partial.replace(parquet)
+    else:
+        p_hash = hashlib.sha256(parquet.read_bytes()).hexdigest()
+        if p_hash != 'b9e40907a07c59768c674d142ea80b4dd867b29bc70dcb0f8bef4e9c446b9a79':
+            raise RuntimeError(f'Mevcut PanNuke parquet SHA-256 uyusmadi: {p_hash}')
     table = pl.read_parquet(parquet)
     metadata = table.select(['id', 'fold', 'tissue']).to_dicts()
     by_id = {r['id']: r for r in metadata}
@@ -147,6 +163,6 @@ def monuseg_probe():
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('dataset', choices=['pannuke', 'monuseg-probe'])
-    parser.add_argument('--output', type=Path, default=Path(os.environ.get('HE_PANNUKE_DIR', str(ROOT.parent / 'HucreLab-PanNuke-Teknik-Test'))))
+    parser.add_argument('--output', type=Path, default=Path(os.environ.get('HE_PANNUKE_DIR', str(ROOT / '.local' / 'he-datasets' / 'pannuke'))))
     args = parser.parse_args()
     pannuke(args.output) if args.dataset == 'pannuke' else monuseg_probe()
