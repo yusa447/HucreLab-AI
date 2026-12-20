@@ -367,12 +367,18 @@ $cellvitModelOk = $false
 $modelsScript = Join-Path $root 'scripts\setup-models-and-data.py'
 $setupPy = if ($venvWorking -and (Test-Path $aiPyFull)) { $aiPyFull } elseif (Get-Command py -ErrorAction SilentlyContinue) { 'py' } else { $null }
 if ($setupPy -and (Test-Path $modelsScript)) {
-  if ($setupPy -eq 'py') {
-    $mOut = & py -3.11 $modelsScript models 2>&1
-  } else {
-    $mOut = & $setupPy $modelsScript models 2>&1
+  $prevEap = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = 'Continue'
+    if ($setupPy -eq 'py') {
+      $mOut = & py -3.11 $modelsScript models 2>&1
+    } else {
+      $mOut = & $setupPy $modelsScript models 2>&1
+    }
+    $mExit = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $prevEap
   }
-  $mExit = $LASTEXITCODE
   foreach ($line in $mOut) {
     Write-Host "     $line"
     if ("$line" -match '^MODELS_JSON=(.+)$') {
@@ -424,13 +430,16 @@ if (!$wslCmd) {
       }
       Write-Host "[..] WSL/Ubuntu icinde CellViT ortami dogrulaniyor/hazirlaniyor..."
       $prevWslEnv = $env:WSLENV
+      $prevEap = $ErrorActionPreference
       try {
+        $ErrorActionPreference = 'Continue'
         if ($env:CELLVIT_VENV_DIR) {
           $env:WSLENV = if ($prevWslEnv) { "${prevWslEnv}:CELLVIT_VENV_DIR/u" } else { "CELLVIT_VENV_DIR/u" }
         }
-        $shOut = & wsl.exe -e bash "$shWsl" 2>&1
+        $shOut = & wsl.exe -e bash -c 'tr -d "\r" < "$1" > /tmp/hucrelab-setup-cellvit.sh && bash /tmp/hucrelab-setup-cellvit.sh; rc=$?; rm -f /tmp/hucrelab-setup-cellvit.sh; exit $rc' _ "$shWsl" 2>&1
         $shExit = $LASTEXITCODE
       } finally {
+        $ErrorActionPreference = $prevEap
         $env:WSLENV = $prevWslEnv
       }
       foreach ($line in $shOut) { Write-Host "     $line" }
@@ -512,7 +521,13 @@ if ($SkipDatasets) {
 
   # 7c. H&E veri setleri (PanNuke 200, MoNuSeg 33, best-effort CMU)
   Write-Host "[..] H&E veri setleri (.local/he-datasets) hazirlaniyor/dogrulaniyor..."
-  $heOut = & $aiPyFull $modelsScript he-datasets 2>&1
+  $prevEap = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = 'Continue'
+    $heOut = & $aiPyFull $modelsScript he-datasets 2>&1
+  } finally {
+    $ErrorActionPreference = $prevEap
+  }
   foreach ($line in $heOut) {
     Write-Host "     $line"
     if ("$line" -match '^HE_DATASETS_JSON=(.+)$') {
