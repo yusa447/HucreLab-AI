@@ -314,8 +314,15 @@ $aiPyRef = $aiPythonRel
 $aiPyFull = Join-Path $root $aiPyRef
 $venvWorking = $false
 if (Test-Path $aiPyFull) {
-  & $aiPyFull -c "import torch, cellpose, fastapi, uvicorn; assert ('$aiDevice' != 'cuda') or torch.cuda.is_available()" 2>&1 | Out-Null
-  if ($LASTEXITCODE -eq 0) {
+  $prevEapPy = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = 'Continue'
+    & $aiPyFull -c "import torch, cellpose, fastapi, uvicorn; assert ('$aiDevice' != 'cuda') or torch.cuda.is_available()" 2>&1 | Out-Null
+    $pyCheckExit = $LASTEXITCODE
+  } finally {
+    $ErrorActionPreference = $prevEapPy
+  }
+  if ($pyCheckExit -eq 0) {
     $venvWorking = $true
     Write-Host "[OK] Proje ici Windows Python AI ortami ve CUDA/paket uyumu dogrulandi: $aiPyRef"
   } else {
@@ -429,6 +436,8 @@ if (!$wslCmd) {
         $shWsl = $shResolved.Replace('\','/')
       }
       Write-Host "[..] WSL/Ubuntu icinde CellViT ortami dogrulaniyor/hazirlaniyor..."
+      $shLf = ([IO.File]::ReadAllText($shWin) -replace "`r`n", "`n" -replace "`r", "`n")
+      $shB64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($shLf))
       $prevWslEnv = $env:WSLENV
       $prevEap = $ErrorActionPreference
       try {
@@ -436,7 +445,7 @@ if (!$wslCmd) {
         if ($env:CELLVIT_VENV_DIR) {
           $env:WSLENV = if ($prevWslEnv) { "${prevWslEnv}:CELLVIT_VENV_DIR/u" } else { "CELLVIT_VENV_DIR/u" }
         }
-        $shOut = & wsl.exe -e bash -c 'tr -d "\r" < "$1" > /tmp/hucrelab-setup-cellvit.sh && bash /tmp/hucrelab-setup-cellvit.sh; rc=$?; rm -f /tmp/hucrelab-setup-cellvit.sh; exit $rc' _ "$shWsl" 2>&1
+        $shOut = & wsl.exe -e bash -c "echo $shB64 | base64 -d | bash" 2>&1
         $shExit = $LASTEXITCODE
       } finally {
         $ErrorActionPreference = $prevEap
@@ -510,8 +519,15 @@ if ($SkipDatasets) {
   }
 
   # 7b. PanNuke parquet okuma icin polars (yalnizca eksikse kurulur)
-  & $aiPyFull -c "import polars" 2>&1 | Out-Null
-  if ($LASTEXITCODE -ne 0) {
+  $prevEapPolars = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = 'Continue'
+    & $aiPyFull -c "import importlib.util, sys; sys.exit(0 if importlib.util.find_spec('polars') else 1)" 2>&1 | Out-Null
+    $hasPolars = ($LASTEXITCODE -eq 0)
+  } finally {
+    $ErrorActionPreference = $prevEapPolars
+  }
+  if (!$hasPolars) {
     Write-Host "[..] PanNuke veri hazirligi icin polars paketi kuruluyor (PyPI)..."
     & $aiPyFull -m pip install "polars>=1.0"
     if ($LASTEXITCODE -ne 0) {
