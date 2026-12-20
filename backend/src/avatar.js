@@ -39,7 +39,7 @@ function resolvePythonExe() {
   }
   try {
     if (fs.existsSync(SERVICES_CFG_PATH)) {
-      const cfg = JSON.parse(fs.readFileSync(SERVICES_CFG_PATH, 'utf8'));
+      const cfg = JSON.parse(fs.readFileSync(SERVICES_CFG_PATH, 'utf8').replace(/^\uFEFF/, ''));
       if (typeof cfg.aiPythonExe === 'string' && cfg.aiPythonExe.trim()) {
         const candidate = path.isAbsolute(cfg.aiPythonExe)
           ? cfg.aiPythonExe

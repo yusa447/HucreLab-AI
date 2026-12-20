@@ -23,7 +23,7 @@ function resolveWslPython(explicitPath = '') {
   if (process.env.HE_WSL_PYTHON && process.env.HE_WSL_PYTHON.trim()) return process.env.HE_WSL_PYTHON.trim();
   try {
     if (fs.existsSync(SERVICES_CONFIG_PATH)) {
-      const cfg = JSON.parse(fs.readFileSync(SERVICES_CONFIG_PATH, 'utf8'));
+      const cfg = JSON.parse(fs.readFileSync(SERVICES_CONFIG_PATH, 'utf8').replace(/^\uFEFF/, ''));
       if (typeof cfg.heWslPython === 'string' && cfg.heWslPython.trim()) {
         return cfg.heWslPython.trim();
       }

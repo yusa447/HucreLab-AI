@@ -14,6 +14,11 @@ $aiDir = Join-Path $root 'ai_service'
 
 if (!$CheckOnly -and !(Test-Path $localDir)) { New-Item -ItemType Directory -Path $localDir -Force | Out-Null }
 
+function Save-ConfigJson($Obj) {
+  $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+  [IO.File]::WriteAllText($configPath, ($Obj | ConvertTo-Json), $utf8NoBom)
+}
+
 function Confirm-Action([string]$Question) {
   if ($AutoApprove) { return $true }
   $ans = Read-Host "$Question [E/H]"
@@ -201,7 +206,7 @@ if ($needConfigWrite) {
     aiPythonExe  = $aiPythonRel
     aiDevice     = $aiDevice
   }
-  ($cfgObj | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
+  Save-ConfigJson $cfgObj
   Write-Host "[OK] .local/services.config.json hazirlandi (pgPort: $cfgPgPort)."
 } else {
   # Dis mutlak Python sanal ortami bagimliligini kaldir: daima proje ici goreli yolu kullan.
@@ -210,7 +215,7 @@ if ($needConfigWrite) {
     Write-Host "[BILGI] Dis mutlak aiPythonExe yolu proje ici ortam ile degistiriliyor: $aiPythonRel"
     $existingCfg.aiPythonExe = $aiPythonRel
     $existingCfg.aiDevice = $aiDevice
-    ($existingCfg | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
+    Save-ConfigJson $existingCfg
   } else {
     Write-Host "[OK] Mevcut .local/services.config.json dogrulandi ve korundu."
   }
@@ -334,7 +339,7 @@ if ($venvWorking -and (Test-Path $configPath)) {
   if ($syncCfg.aiDevice -ne $aiDevice -or $syncCfg.aiPythonExe -ne $aiPyRef) {
     $syncCfg.aiDevice = $aiDevice
     $syncCfg.aiPythonExe = $aiPyRef
-    ($syncCfg | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
+    Save-ConfigJson $syncCfg
   }
 }
 if (!$venvWorking) {
@@ -359,7 +364,7 @@ if (!$venvWorking) {
       $updCfg = Get-Content $configPath -Raw | ConvertFrom-Json
       $updCfg.aiDevice = $aiDevice
       $updCfg.aiPythonExe = $aiPythonRel
-      ($updCfg | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
+      Save-ConfigJson $updCfg
     }
     Write-Host "[OK] Proje ici CellposeDINO ortami hazirlandi ($aiDevice): $aiPythonRel"
   } else {
@@ -467,7 +472,7 @@ if (!$wslCmd) {
             } else {
               $wCfg | Add-Member -NotePropertyName 'heWslPython' -NotePropertyValue $heWslPythonResolved
             }
-            ($wCfg | ConvertTo-Json) | Set-Content -Path $configPath -Encoding UTF8
+            Save-ConfigJson $wCfg
           }
           Write-Host "[OK] CellViT WSL Python ortami kaydedildi: $heWslPythonResolved"
         } else {
